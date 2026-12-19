@@ -459,6 +459,8 @@ pub struct Request<'a> {
     pub max_seconds: Option<f32>,
     /// 生成した音声の終わりで切る。
     pub trim_tail: bool,
+    /// 呼び出し側が発話の全体を待つ (最初のブロックを短くしない。合計の計算が少し減る)。
+    pub whole: bool,
 }
 
 impl Default for Request<'_> {
@@ -474,6 +476,7 @@ impl Default for Request<'_> {
             min_seconds: 0.5,
             max_seconds: None,
             trim_tail: true,
+            whole: false,
         }
     }
 }
@@ -707,6 +710,7 @@ impl Engine {
         r.min_seconds = request.min_seconds;
         r.max_seconds = request.max_seconds.unwrap_or(0.0);
         r.trim_tail = request.trim_tail as i32;
+        r.whole = request.whole as i32;
         // r の中のポインタ (文字列と声) は、call が戻るまで有効 (声は request が借りている)。
         call(self.raw(), &r)
     }

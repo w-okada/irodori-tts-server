@@ -205,7 +205,8 @@ typedef struct irn_request {
   float min_seconds;         /* default 0.5 */
   float max_seconds;         /* <= 0: the engine's limit */
   int32_t trim_tail;         /* 1 (default): cut where the generated speech ends */
-  int32_t reserved;
+  int32_t whole;             /* 0 (default): the first block is short, for playing while the rest is made.
+                                1: the caller waits for the whole utterance; decode with the least work */
 } irn_request;
 IRN_API void irn_request_init(irn_request* request);
 

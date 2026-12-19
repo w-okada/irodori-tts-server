@@ -96,6 +96,10 @@ pub struct SpeakRequest {
     pub split: Option<bool>,
     /// 話速 (0.5〜2。None: 設定の `speed`)。合成した音声を、音の高さを変えずに伸び縮みさせる。
     pub speed: Option<f64>,
+    /// 呼び出し側が発話の全体を待つ (できた分から流さない)。最初の音を早く出すための分割をやめる。
+    /// API の項目ではなく、呼び出し方で決める。
+    #[serde(skip)]
+    pub whole: bool,
 }
 
 /// 発話の進み。`Audio` がブロックごとに届き、最後に `Done` / `Failed` / `Cancelled` のどれかが 1 つ届く。
@@ -815,6 +819,7 @@ impl Worker {
                 style_caption: style_caption.as_deref(),
                 seed,
                 duration_scale,
+                whole: job.request.whole,
                 ..irn::Request::default()
             };
             // キャンセルが発話の切り替わりと重なると、次の発話に当たることがある。この発話が止められたのでなければやり直す

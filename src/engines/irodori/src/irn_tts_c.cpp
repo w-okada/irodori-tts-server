@@ -72,6 +72,7 @@ tts::Request to_request(const irn_request* r) {
   q.min_seconds = r->min_seconds;
   q.max_seconds = r->max_seconds;
   q.trim_tail = r->trim_tail != 0;
+  q.whole = r->whole != 0;
   return q;
 }
 

@@ -123,6 +123,7 @@ struct Request {
   float min_seconds = 0.5f;
   float max_seconds = 0;   // <= 0: the engine's limit
   bool trim_tail = true;
+  bool whole = false;      // the caller waits for the whole utterance: no short first block
 };
 
 struct JobInfo {
@@ -447,6 +448,7 @@ class Engine {
         info.trimmed = true;
       }
     }
+    decoder_->whole = r.whole;
     decoder_->begin(x_.data(), frames);
     kept_ = kept;
     decoded_ = delivered_ = 0;

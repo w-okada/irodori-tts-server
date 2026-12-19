@@ -88,6 +88,8 @@ struct DitBackend {
 
 struct DecoderBackend {
   int sample_rate = 0, hop = 0, latent_dim = 0, max_frames = 0;
+  // Set before `begin`: the caller waits for the whole utterance, so the first audio need not come early.
+  bool whole = false;
   virtual ~DecoderBackend() = default;
   // Starts an utterance (z: [frames][latent_dim], copied).
   virtual void begin(const float* z, int frames) = 0;

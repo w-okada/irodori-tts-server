@@ -464,7 +464,9 @@ async fn voice_ref_delete(State(app): State<App>, Path(id): Path<String>) -> Api
 // ------------------------------------------------------------------------------------------------- 発話
 /// 発話を最後まで合成して、WAV (16 bit) で返す。統計は `X-Speech-Stats` ヘッダー (JSON)。
 async fn speak(State(app): State<App>, body: Bytes) -> Result<Response, ApiError> {
-    let request: SpeakRequest = parse(&body)?;
+    let mut request: SpeakRequest = parse(&body)?;
+    // 全体ができてから返すので、最初の音を早く出すための分割は要らない
+    request.whole = true;
     let speech = app.core.speak(request)?;
     let sample_rate = speech.sample_rate;
     let (audio, stats) = blocking(move || speech.collect()).await?;

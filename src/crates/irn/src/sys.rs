@@ -123,7 +123,7 @@ pub struct irn_request {
     pub min_seconds: f32,
     pub max_seconds: f32,
     pub trim_tail: i32,
-    pub reserved: i32,
+    pub whole: i32,
 }
 
 #[repr(C)]
