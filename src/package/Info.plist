@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>
-  <string>Irodori</string>
+  <string>irodori-tts-server</string>
   <key>CFBundleDisplayName</key>
-  <string>Irodori</string>
+  <string>irodori-tts-server</string>
   <key>CFBundleIdentifier</key>
   <string>dev.irodori.app</string>
   <key>CFBundleExecutable</key>
