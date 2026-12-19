@@ -7,13 +7,13 @@ Start
 -----
   With a window:
     Windows  double-click irodori-app.exe
-    macOS    double-click Irodori.app
+    macOS    double-click irodori-tts-server.app
     Linux    ./irodori-app
   Closing the window stops the server.
 
   Server only (use it from a browser or through the API):
     Windows  irodori-server.exe
-    macOS    Irodori.app/Contents/MacOS/irodori-server --port 18889
+    macOS    irodori-tts-server.app/Contents/MacOS/irodori-server --port 18889
     Linux    ./irodori-server
   Then open http://127.0.0.1:18889/ in a browser. If port 18889 is in use, the
   server takes the next free port; the address is printed when it starts.
@@ -22,9 +22,9 @@ First start
 -----------
 The models are not included. On the first start about 5 GB is downloaded from
 Hugging Face into the data folder:
-    Windows  %APPDATA%\Irodori
-    macOS    ~/Library/Application Support/Irodori
-    Linux    ~/.local/share/irodori
+    Windows  %APPDATA%\irodori-tts-server
+    macOS    ~/Library/Application Support/irodori-tts-server
+    Linux    ~/.local/share/irodori-tts-server
 
 GPU
 ---
@@ -44,8 +44,8 @@ Requirements
 
 The application is not code-signed.
     Windows  SmartScreen may warn: "More info" -> "Run anyway".
-    macOS    The first time, right-click Irodori.app -> "Open". If macOS still
-             refuses, run:  xattr -dr com.apple.quarantine Irodori.app
+    macOS    The first time, right-click irodori-tts-server.app -> "Open". If macOS still
+             refuses, run:  xattr -dr com.apple.quarantine irodori-tts-server.app
 
 Licenses
 --------

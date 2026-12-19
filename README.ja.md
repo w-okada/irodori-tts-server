@@ -25,7 +25,7 @@
 コード署名はしていません。
 
 - **Windows**: SmartScreen の警告が出たら、「詳細情報」→「実行」を選びます。
-- **macOS**: 初回は `Irodori.app` を右クリックして「開く」を選びます。それでも開けないときは、ターミナルで `xattr -dr com.apple.quarantine Irodori.app` を実行します。
+- **macOS**: 初回は `irodori-tts-server.app` を右クリックして「開く」を選びます。それでも開けないときは、ターミナルで `xattr -dr com.apple.quarantine irodori-tts-server.app` を実行します。
 
 ## 使い方
 
@@ -34,7 +34,7 @@
 | OS | 起動のしかた |
 |---|---|
 | Windows | `irodori-app.exe` をダブルクリック |
-| macOS | `Irodori.app` をダブルクリック |
+| macOS | `irodori-tts-server.app` をダブルクリック |
 | Linux | `./irodori-app` |
 
 1. 最初の起動では、モデルのダウンロードが終わるのを待ちます。
@@ -48,7 +48,7 @@
 ブラウザや API から使うときは、サーバだけを起動します。
 
 ```sh
-irodori-server            # macOS: Irodori.app/Contents/MacOS/irodori-server --port 18889
+irodori-server            # macOS: irodori-tts-server.app/Contents/MacOS/irodori-server --port 18889
 ```
 
 起動時に表示される場所 (既定は `http://127.0.0.1:18889/`) をブラウザで開くと、ウィンドウ版と同じ画面が使えます。18889 が使われていれば、空いている次のポートで起動します。

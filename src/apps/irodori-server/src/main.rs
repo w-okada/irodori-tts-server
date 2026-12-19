@@ -6,8 +6,8 @@
 //!
 //! `--port` を省くと 18889。使われていたら、空いているポートを 18890 から順に探す (実際の場所は起動時に表示する)。
 //! `--port` を指定したときは、そのポートだけを使う (使われていたらエラー)。
-//! `--data-dir` を省くと、OS ごとの既定の置き場 (Linux: ~/.local/share/irodori、Windows: %APPDATA%\Irodori、
-//! macOS: ~/Library/Application Support/Irodori)。
+//! `--data-dir` を省くと、OS ごとの既定の置き場 (Linux: ~/.local/share/irodori-tts-server、Windows: %APPDATA%\irodori-tts-server、
+//! macOS: ~/Library/Application Support/irodori-tts-server)。
 //! `--gui` は、サーバを立てたあとにウィンドウ (irodori-app。既定はこの実行ファイルと同じフォルダ) を子プロセスとして開く。
 //! ウィンドウを閉じるとサーバも終わり、サーバが終わるとウィンドウも閉じる。このときは `--port` を省くと空きポート、
 //! `--token` を省くとその場で作ったトークンになり、設定にモデルが選ばれていればエンジンも読み込む。
@@ -33,13 +33,13 @@ fn default_data_dir() -> Option<PathBuf> {
             .filter(|p| p.is_absolute())
     };
     if cfg!(windows) {
-        env("APPDATA").map(|d| d.join("Irodori"))
+        env("APPDATA").map(|d| d.join("irodori-tts-server"))
     } else if cfg!(target_os = "macos") {
-        env("HOME").map(|d| d.join("Library/Application Support/Irodori"))
+        env("HOME").map(|d| d.join("Library/Application Support/irodori-tts-server"))
     } else {
         env("XDG_DATA_HOME")
             .or_else(|| env("HOME").map(|d| d.join(".local/share")))
-            .map(|d| d.join("irodori"))
+            .map(|d| d.join("irodori-tts-server"))
     }
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS (Apple シリコン) の配布物を作る: dist-package/irodori-<版>-macos-arm64.zip (中身は Irodori.app と説明・ライセンス)
+# macOS (Apple シリコン) の配布物を作る: dist-package/irodori-<版>-macos-arm64.zip (中身は irodori-tts-server.app と説明・ライセンス)
 # Mac の上で動かす。
 #   src/package/package_macos.sh
 # 要るもの: Rust、Xcode Command Line Tools (clang++、sips、iconutil、codesign、ditto)、node + pnpm。
@@ -7,13 +7,13 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 NAME=irodori-$VERSION-macos-arm64
 STAGE=$OUT/$NAME
-APP=$STAGE/Irodori.app
+APP=$STAGE/irodori-tts-server.app
 rm -rf "$STAGE" "$OUT/$NAME.zip"
 build_gui
 (cd "$APPS/irodori-server" && cargo build --release --locked)
 (cd "$APPS/gui/src-tauri" && cargo build --release --locked)
 IRN_OUT="$OUT/build-macos" "$ENGINE/tools/build_metal.sh"
-# Irodori.app: 実行ファイルは irodori-server (引数なしで起動されるとウィンドウつきで動く)。画面は Resources/web
+# irodori-tts-server.app: 実行ファイルは irodori-server (引数なしで起動されるとウィンドウつきで動く)。画面は Resources/web
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 add_common "$STAGE" "$APP/Contents/Resources/web"
 cp "$APPS/irodori-server/target/release/irodori-server" "$APPS/gui/src-tauri/target/release/irodori-app" \

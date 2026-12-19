@@ -25,7 +25,7 @@ Get the archive for your OS from [Releases](../../releases) and unpack it.
 The application is not code-signed.
 
 - **Windows**: if SmartScreen warns, choose "More info" → "Run anyway".
-- **macOS**: the first time, right-click `Irodori.app` and choose "Open". If macOS still refuses, run `xattr -dr com.apple.quarantine Irodori.app` in a terminal.
+- **macOS**: the first time, right-click `irodori-tts-server.app` and choose "Open". If macOS still refuses, run `xattr -dr com.apple.quarantine irodori-tts-server.app` in a terminal.
 
 ## Usage
 
@@ -34,7 +34,7 @@ The application is not code-signed.
 | OS | Start |
 |---|---|
 | Windows | double-click `irodori-app.exe` |
-| macOS | double-click `Irodori.app` |
+| macOS | double-click `irodori-tts-server.app` |
 | Linux | `./irodori-app` |
 
 1. On the first start, wait for the model download to finish.
@@ -48,7 +48,7 @@ Closing the window stops the server too.
 To use it from a browser or through the API, start the server alone.
 
 ```sh
-irodori-server            # macOS: Irodori.app/Contents/MacOS/irodori-server --port 18889
+irodori-server            # macOS: irodori-tts-server.app/Contents/MacOS/irodori-server --port 18889
 ```
 
 Open the address printed at startup (by default `http://127.0.0.1:18889/`) in a browser to get the same screen as the window. If port 18889 is in use, the server takes the next free port.

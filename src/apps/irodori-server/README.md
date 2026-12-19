@@ -19,8 +19,8 @@ target/release/irodori-server [--data-dir <データの置き場>] [--host 127.0
   `irodori-app` を単体で起動 (ダブルクリック) すると、隣の `irodori-server` を `--gui` 付きで立ち上げて自分は終わる
   (引数はサーバへそのまま渡す。Windows ではコンソールの窓が出ない)。利用者はこれを入口にする。
 
-- `--data-dir` を省くと OS ごとの既定の置き場 (Linux: `~/.local/share/irodori`、Windows: `%APPDATA%\Irodori`、
-  macOS: `~/Library/Application Support/Irodori`)。
+- `--data-dir` を省くと OS ごとの既定の置き場 (Linux: `~/.local/share/irodori-tts-server`、Windows: `%APPDATA%\irodori-tts-server`、
+  macOS: `~/Library/Application Support/irodori-tts-server`)。
 
 - 既定の待ち受けは 127.0.0.1 だけ。`--host 0.0.0.0` (か、その計算機の IP アドレス) でほかの計算機からも受ける。
   そのときは `--token` が必須。画面は `http://<サーバの IP>:18889/?token=<文字列>` で開く。
