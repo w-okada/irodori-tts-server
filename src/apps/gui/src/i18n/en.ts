@@ -107,6 +107,8 @@ export const en = {
     "GPU (NVIDIA CUDA) needs NVIDIA's libraries (the CUDA runtime and cuBLAS). They are not bundled with the app and are downloaded from NVIDIA's distribution on PyPI (about 0.6 GB, 0.9 GB unpacked). Their use is subject to NVIDIA's license agreement (EULA). The NVIDIA driver is needed separately.",
   unavailableBackends: "Why some backends are unavailable",
   decoder: "Decoder",
+  badgeFast: "fast",
+  badgeHq: "high quality",
   decoderStandard: "High quality (48 kHz)",
   decoderFast: "Fast (24 kHz)",
   decoderMissing: "not downloaded",

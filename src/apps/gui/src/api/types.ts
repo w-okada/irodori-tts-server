@@ -5,6 +5,8 @@ export type EngineState = "stopped" | "loading" | "ready" | "error";
 export interface EngineStatus {
   model_id: string;
   backend: string;
+  /** 実際に使っているデコーダ。 */
+  decoder: "fast" | "standard";
   model_kind: string;
   steps: number;
   sample_rate: number;

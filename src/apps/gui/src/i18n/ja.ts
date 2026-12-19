@@ -108,6 +108,8 @@ export const ja: Dict = {
     "GPU (NVIDIA CUDA) には NVIDIA のライブラリ (CUDA ランタイムと cuBLAS) が要ります。アプリには同梱していないので、NVIDIA の配布元 (PyPI) からダウンロードします (約 0.6 GB、展開後 0.9 GB)。利用には NVIDIA の利用許諾 (EULA) が適用されます。NVIDIA のドライバは別に必要です。",
   unavailableBackends: "使えないバックエンドの理由",
   decoder: "デコーダ",
+  badgeFast: "高速",
+  badgeHq: "高品質",
   decoderStandard: "高品質 (48 kHz)",
   decoderFast: "高速 (24 kHz)",
   decoderMissing: "未取得",

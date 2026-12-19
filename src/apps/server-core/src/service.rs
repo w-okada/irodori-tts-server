@@ -49,6 +49,8 @@ pub enum State {
 pub struct EngineStatus {
     pub model_id: String,
     pub backend: String,
+    /// 実際に使っているデコーダ。"fast" (24 kHz) / "standard" (高品質、48 kHz)。
+    pub decoder: String,
     /// "pdd" / "meanflow"。
     pub model_kind: String,
     pub steps: u32,
@@ -218,6 +220,8 @@ enum Command {
     Load {
         model_id: String,
         config: irn::Config,
+        /// 高速デコーダつきの codec を渡したか。
+        fast: bool,
     },
     Unload,
     Speak(Arc<Job>),
@@ -376,21 +380,19 @@ impl ServerCore {
             .model_id
             .clone()
             .ok_or_else(|| ServerCoreError::conflict("no model is selected"))?;
+        let want_fast = settings.decoder == "fast";
+        let (codec, fast) = self.inner.models.codec_path_for(want_fast)?;
+        if fast != want_fast {
+            self.inner.logs.info(format!(
+                "decoder: {} is not downloaded, using {}",
+                if want_fast { "fast" } else { "standard" },
+                if fast { "fast" } else { "standard" }
+            ));
+        }
         let config = irn::Config {
             model: self.inner.models.model_path(&model_id)?,
             tokenizer_dir: None,
-            codec: {
-                let want_fast = settings.decoder == "fast";
-                let (path, fast) = self.inner.models.codec_path_for(want_fast)?;
-                if fast != want_fast {
-                    self.inner.logs.info(format!(
-                        "decoder: {} is not downloaded, using {}",
-                        if want_fast { "fast" } else { "standard" },
-                        if fast { "fast" } else { "standard" }
-                    ));
-                }
-                path
-            },
+            codec,
             backend: irn::Backend::from_name(&settings.backend).unwrap_or_default(),
             gpu_device: settings.gpu_device,
             threads: (settings.threads > 0).then_some(settings.threads),
@@ -406,7 +408,11 @@ impl ServerCore {
             shared.loads_pending += 1;
         }
         self.inner.changed.notify_all();
-        self.send(Command::Load { model_id, config });
+        self.send(Command::Load {
+            model_id,
+            config,
+            fast,
+        });
         Ok(())
     }
 
@@ -582,7 +588,11 @@ impl Worker {
     fn run(mut self, commands: Receiver<Command>) {
         for command in commands {
             match command {
-                Command::Load { model_id, config } => self.load(model_id, config),
+                Command::Load {
+                    model_id,
+                    config,
+                    fast,
+                } => self.load(model_id, config, fast),
                 Command::Unload => {
                     self.unload();
                     let mut shared = self.inner.shared.lock().unwrap();
@@ -608,7 +618,7 @@ impl Worker {
         shared.voices_loaded = 0;
     }
 
-    fn load(&mut self, model_id: String, config: irn::Config) {
+    fn load(&mut self, model_id: String, config: irn::Config, fast: bool) {
         self.unload(); // 先に手放す (2 つ同時に持つと約 10 GB になる)
         self.inner
             .logs
@@ -636,6 +646,7 @@ impl Worker {
                 shared.engine = Some(EngineStatus {
                     model_id,
                     backend: info.backend.name().into(),
+                    decoder: if fast { "fast" } else { "standard" }.into(),
                     model_kind: info.model_kind.name().into(),
                     steps: info.steps,
                     sample_rate: info.sample_rate,

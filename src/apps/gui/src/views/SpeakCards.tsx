@@ -33,9 +33,14 @@ export function ModelCard(props: { data: AppData; actions: Actions; onManage: ()
         <h2>{t("model")}</h2>
         <div className="row">
           {status.engine ? (
-            <span className="pill" data-testid="backend">
-              {status.engine.backend}
-            </span>
+            <>
+              <span className="pill" data-testid="backend">
+                {status.engine.backend}
+              </span>
+              <span className="pill" data-testid="decoder-badge">
+                {status.engine.decoder === "fast" ? t("badgeFast") : t("badgeHq")}
+              </span>
+            </>
           ) : null}
           <span className="pill" data-testid="engine-state">
             {stateLabel}
