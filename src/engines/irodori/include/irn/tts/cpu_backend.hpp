@@ -346,6 +346,9 @@ class CpuDecoder : public DecoderBackend {
 class CpuLfmDecoder : public DecoderBackend {
  public:
   static constexpr int kBlockFrames = 250;  // 10 s
+  // The first block of an utterance is short, so that the first audio does not wait for the whole utterance
+  // (the price is one more pass over the receptive field).
+  static constexpr int kFirstFrames = 25;  // 1 s
 
   CpuLfmDecoder(const irn::pth::Checkpoint& ck, Threads& th, int frames) {
     const int dict = ck.get(ck.root, "decoder");
@@ -366,7 +369,8 @@ class CpuLfmDecoder : public DecoderBackend {
   int max_block() const override { return kBlockFrames * hop; }
   int read(float* out) override {
     if (pos_ >= frames_) return 0;
-    const int stop = std::min(frames_, pos_ + kBlockFrames);
+    const bool first = pos_ == 0 && frames_ > 2 * kFirstFrames;
+    const int stop = std::min(frames_, pos_ + (first ? kFirstFrames : kBlockFrames));
     const int left = std::max(0, pos_ - ctx_), right = std::min(frames_, stop + ctx_);
     dec_->decode_pass(z_.data() + size_t(left) * size_t(latent_dim), right - left, pos_ - left, stop - left, out);
     const int n = (stop - pos_) * hop;
