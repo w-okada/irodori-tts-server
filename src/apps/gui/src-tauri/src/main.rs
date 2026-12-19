@@ -178,7 +178,7 @@ fn main() {
                 app.dialog()
                     .message(problem.clone().unwrap_or_default())
                     .kind(MessageDialogKind::Error)
-                    .title("Irodori")
+                    .title("irodori-tts-server")
                     .show(move |_| handle.exit(1));
             } else {
                 let _ = WINDOW.set(handle);

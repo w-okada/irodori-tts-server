@@ -1,6 +1,6 @@
 // 文言の辞書 (基準)。ほかの言語は、これと同じキー一式を持つ。
 export const en = {
-  appName: "Irodori",
+  appName: "irodori-tts-server",
   connected: "Connected",
   connecting: "Connecting…",
   disconnected: "Disconnected",

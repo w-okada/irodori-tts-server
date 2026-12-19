@@ -1,7 +1,7 @@
 import type { Dict } from "./en";
 
 export const ja: Dict = {
-  appName: "Irodori",
+  appName: "irodori-tts-server",
   connected: "接続中",
   connecting: "接続しています…",
   disconnected: "切断",

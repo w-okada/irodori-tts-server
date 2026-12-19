@@ -9,7 +9,7 @@
   "app": {
     "windows": [
       {
-        "title": "Irodori",
+        "title": "irodori-tts-server",
         "width": 1200,
         "height": 900,
         "minWidth": 480,
