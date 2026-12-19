@@ -1,0 +1,7 @@
+{
+  "name": "compiler-rt (WebAssembly build)",
+  "version": "",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "url": "https://compiler-rt.llvm.org/",
+  "text": "emscripten-compiler-rt.txt"
+}

@@ -1,0 +1,24 @@
+[package]
+name = "server-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Server core of the Irodori text-to-speech application (application layer on top of the irn core API): model store, voice store, settings, synthesis thread with a queue. No GUI, no network."
+license = "MIT"
+
+# 独立した crate (workspace には参加しない)。
+[workspace]
+
+[dependencies]
+irn = { path = "../../crates/irn" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# モデルと codec の取得 (HTTPS) と照合
+ureq = { version = "2", default-features = false, features = ["tls", "native-certs"] }
+sha2 = "0.10"
+# CUDA ランタイムの取得 (NVIDIA の wheel = zip から .so を取り出す)
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = 3
+debug = 1

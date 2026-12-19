@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# ビルド生成物
+build-*/
+src/**/target/
+src/**/target-*/
+dist-package/
+node_modules/
+dist/
+src/apps/gui/src-tauri/gen/
+src/apps/gui/docs/screenshots/
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.o
+*.rlib
+*.rmeta
+
+# モデル、作業用のデータ、音声はリポジトリに入れない
+work/
+/data/
+*.f32
+*.safetensors
+*.engine
+*.wav

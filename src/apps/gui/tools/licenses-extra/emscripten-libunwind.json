@@ -1,0 +1,7 @@
+{
+  "name": "libunwind (WebAssembly build)",
+  "version": "",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "url": "https://github.com/llvm/llvm-project/tree/main/libunwind",
+  "text": "emscripten-libunwind.txt"
+}

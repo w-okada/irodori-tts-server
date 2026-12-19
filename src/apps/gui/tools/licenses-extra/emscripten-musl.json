@@ -1,0 +1,7 @@
+{
+  "name": "musl libc (WebAssembly build)",
+  "version": "",
+  "license": "MIT",
+  "url": "https://musl.libc.org/",
+  "text": "emscripten-musl.txt"
+}

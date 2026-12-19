@@ -1,0 +1,7 @@
+{
+  "name": "NVIDIA cuBLAS (Linux, downloaded on request)",
+  "version": "12.8.4.1",
+  "license": "NVIDIA CUDA Toolkit EULA (proprietary)",
+  "url": "https://docs.nvidia.com/cuda/eula/",
+  "text": "nvidia-cuda.txt"
+}

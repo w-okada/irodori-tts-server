@@ -1,0 +1,7 @@
+{
+  "name": "libc++abi (WebAssembly build)",
+  "version": "",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "url": "https://libcxxabi.llvm.org/",
+  "text": "emscripten-libcxxabi.txt"
+}

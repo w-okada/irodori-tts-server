@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Irodori · ブラウザ音声合成</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="icon" href="data:," />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg
+            viewBox="0 0 40 36"
+            width="40"
+            height="36"
+            fill="none"
+            stroke-width="5"
+            stroke-linecap="round"
+          >
+            <path stroke="#d15d3b" d="M4 15v6" />
+            <path stroke="#df9b34" d="M12 9v18" />
+            <path stroke="#388369" d="M20 4v28" />
+            <path stroke="#417a98" d="M28 10v16" />
+            <path stroke="#8260a0" d="M36 15v6" />
+          </svg>
+          Irodori <span>WebAssembly</span>
+        </div>
+        <span class="local">ブラウザ内で合成</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="model">
+        <div>
+          <h2>
+            Irodori-TTS v5 Small
+            <select id="model" aria-label="モデル" disabled></select>
+          </h2>
+          <div id="status" role="status">モデル情報を確認中…</div>
+        </div>
+        <button id="load" disabled>モデルを読み込む</button>
+        <progress id="progress" hidden></progress>
+      </section>
+      <p id="error" role="alert" hidden></p>
+      <div class="columns">
+        <section>
+          <h2>ボイス</h2>
+          <div class="switch">
+            <button id="byText" aria-pressed="true">説明文</button>
+            <button id="byRef" aria-pressed="false">参照音声</button>
+          </div>
+          <div id="description">
+            <label for="caption">声の特徴</label>
+            <input
+              id="caption"
+              maxlength="100"
+              value="落ち着いた、透明感のある女性の声"
+            />
+          </div>
+          <div id="reference" hidden>
+            <label for="file">音声ファイル</label>
+            <input type="file" id="file" accept="audio/*" />
+            <small>使用許可のある音声を選択（0.5〜15秒）</small>
+          </div>
+          <label for="style">話し方</label>
+          <input
+            id="style"
+            maxlength="100"
+            placeholder="例　ゆっくり、優しく"
+          />
+          <label for="seed">シード</label>
+          <input
+            type="number"
+            id="seed"
+            min="0"
+            max="4294967295"
+            value="7"
+            step="1"
+            required
+          />
+        </section>
+        <section class="editor">
+          <div class="line">
+            <h2><label for="text">読み上げテキスト</label></h2>
+            <small id="count"></small>
+          </div>
+          <textarea
+            id="text"
+            maxlength="1000"
+            placeholder="読み上げたい文章を入力してください。"
+          >
+こんにちは、今日は良い天気ですね。</textarea>
+          <div class="line">
+            <div>
+              <label class="playback-option">
+                <input type="checkbox" id="waitForEnd" checked />
+                生成終了を待って再生
+              </label>
+              <small>文末・改行・60文字で分割</small>
+            </div>
+            <button id="speak" disabled>▶　読み上げる</button>
+          </div>
+          <div class="result">
+            <div class="line">
+              <span id="timing" role="status">48 kHz・モノラル</span
+              ><a id="save" download="irodori.wav" hidden>WAV を保存 ↓</a>
+            </div>
+            <audio id="audio" controls></audio>
+          </div>
+        </section>
+      </div>
+      <footer>
+        入力した文章と参照音声は端末内で処理します。<span
+          >Wasm SIMD · INT8 / FP32 ·
+          <a href="THIRD-PARTY-LICENSES.txt" target="_blank" rel="noopener"
+            >ライセンス</a
+          ></span
+        >
+      </footer>
+    </main>
+  </body>
+</html>

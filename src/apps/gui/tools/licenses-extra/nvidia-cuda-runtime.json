@@ -1,0 +1,7 @@
+{
+  "name": "NVIDIA CUDA Runtime (Linux, downloaded on request)",
+  "version": "12.8.90",
+  "license": "NVIDIA CUDA Toolkit EULA (proprietary)",
+  "url": "https://docs.nvidia.com/cuda/eula/",
+  "text": "nvidia-cuda.txt"
+}

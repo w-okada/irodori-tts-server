@@ -1,0 +1,140 @@
+# Irodori TTS Server
+
+English | [日本語](README.ja.md)
+
+A desktop application that runs the Japanese text-to-speech model [Irodori-TTS v5-Small](https://huggingface.co/dena-ai/Irodori-TTS-v5-Small-PDD-2step) on your own PC. No Python and no PyTorch: the inference engine is written from scratch in C++, so you download, unpack and run.
+
+- **Speech**: type text, get 48 kHz audio. Playback starts while the rest is still being generated.
+- **Voices**: clone a voice from a few seconds of reference audio, or describe one in words ("a calm female voice"). The speaking style ("slowly, gently") can be described too.
+- **GPU**: Direct3D 12 on Windows (any vendor), Metal on macOS, NVIDIA CUDA on Linux. It also runs on the CPU alone.
+- **API**: REST and WebSocket, plus `POST /v1/audio/speech` in the shape of OpenAI's Speech API.
+- **No quantization**: the desktop builds compute in fp32.
+
+## Download
+
+Get the archive for your OS from [Releases](../../releases) and unpack it.
+
+| OS | File | Requirements |
+|---|---|---|
+| Windows | `irodori-<version>-windows-x86_64.zip` | Windows 10 / 11 (x64, AVX2). WebView2 runtime (part of Windows 11) |
+| macOS | `irodori-<version>-macos-arm64.zip` | Apple silicon, macOS 14 or later |
+| Linux | `irodori-<version>-linux-x86_64.tar.gz` | x86-64 (AVX2), glibc 2.39 or later (Ubuntu 24.04). The window needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`) |
+
+8 GB of memory or more is recommended. The models are not included: the first start downloads about 5 GB from Hugging Face.
+
+The application is not code-signed.
+
+- **Windows**: if SmartScreen warns, choose "More info" → "Run anyway".
+- **macOS**: the first time, right-click `Irodori.app` and choose "Open". If macOS still refuses, run `xattr -dr com.apple.quarantine Irodori.app` in a terminal.
+
+## Usage
+
+### With a window
+
+| OS | Start |
+|---|---|
+| Windows | double-click `irodori-app.exe` |
+| macOS | double-click `Irodori.app` |
+| Linux | `./irodori-app` |
+
+1. On the first start, wait for the model download to finish.
+2. Create a voice with "Add voice", from reference audio or from a description.
+3. Type text and press "Speak".
+
+Closing the window stops the server too.
+
+### Server only
+
+To use it from a browser or through the API, start the server alone.
+
+```sh
+irodori-server            # macOS: Irodori.app/Contents/MacOS/irodori-server --port 18889
+```
+
+Open the address printed at startup (by default `http://127.0.0.1:18889/`) in a browser to get the same screen as the window. If port 18889 is in use, the server takes the next free port.
+
+To reach it from another PC, add `--host 0.0.0.0 --token <string>`. The connection is not encrypted, so use it only on a LAN you trust.
+
+### Through the API
+
+The endpoint has the shape of OpenAI's Speech API. `voice` is the ID of a voice you created on the screen.
+
+```sh
+curl http://127.0.0.1:18889/v1/audio/speech \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "irodori", "input": "今日はとても良い天気ですね。", "voice": "<voice ID>", "response_format": "wav"}' \
+  -o speech.wav
+```
+
+"Show script" in the player prints a Python / TypeScript / curl script that reproduces the last utterance. The whole API is described in [`src/apps/irodori-server/docs/api.md`](src/apps/irodori-server/docs/api.md) (in Japanese).
+
+### GPU
+
+Choose the backend in "Advanced settings".
+
+| OS | Backend | Needs |
+|---|---|---|
+| Windows | Direct3D 12 | a GPU that supports Direct3D 12 |
+| macOS | Metal | nothing else |
+| Linux | NVIDIA CUDA | the NVIDIA driver. If CUDA 12 is not installed, the same dialog can download NVIDIA's libraries (about 0.6 GB) |
+
+## Speed
+
+Time to synthesize 5.4 seconds of audio (PDD 2 step, from receiving the text to the last sample).
+
+| Machine | Backend | Time | Speed |
+|---|---|---|---|
+| Linux, Core i9-14900KF | CPU | 749 ms | 7x real time |
+| Linux, GeForce RTX 4090 | CUDA | 54 ms | 100x |
+| Windows 11, Ryzen 9 7900X | CPU | 836 ms | 6.5x |
+| Windows 11, Radeon RX 7900 XTX | Direct3D 12 | 80 ms | 68x |
+| macOS, M1 (8 cores, 16 GB) | CPU | 1,170 ms | 4.6x |
+| macOS, M1 | Metal | 1,161 ms | 4.7x |
+
+- With the same seed, the GPU backends produce audio of the same length as the CPU; the waveforms differ by 71 to 112 dB SNR.
+- On the M1, Metal and the CPU are about equally fast, and the CPU is faster for short sentences.
+- Only the machines above have been tested. Direct3D 12 on NVIDIA / Intel GPUs and Macs other than the M1 are untested.
+
+## Models and responsible use
+
+| Model | Source | License |
+|---|---|---|
+| Irodori-TTS v5-Small PDD 2 step / 4 step | [dena-ai](https://huggingface.co/dena-ai) | MIT |
+| Irodori-TTS v5-Small MeanFlow 4 step | [Aratako](https://huggingface.co/Aratako/Irodori-TTS-v5-Small-MF) | MIT |
+| Semantic-DACVAE-Japanese-32dim (codec) | [Aratako](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) | MIT |
+
+The model cards restrict how the models may be used. **Do not clone a voice without the speaker's consent, impersonate anyone, or generate audio meant to mislead.** Use reference audio only with the speaker's permission. This application does not watermark the audio it generates.
+
+## In the browser (experimental)
+
+[`src/apps/wasm`](src/apps/wasm) builds the same engine to WebAssembly and synthesizes entirely inside the browser. To fit the 4 GB limit of wasm32, this build alone quantizes the large weights to INT8. In Chrome with 8 threads on a Core i9-14900KF, 3.4 seconds of audio took 1.6 seconds. It is not part of the release archives.
+
+## Building from source
+
+| Folder | Contents |
+|---|---|
+| `src/engines/irodori/` | the inference engine (C++20, mostly headers). The C API is `include/irn/irn_tts.h` |
+| `src/crates/irn/` | Rust wrapper of the engine |
+| `src/apps/server-core/` | model and voice stores, settings, the speech queue |
+| `src/apps/irodori-server/` | the REST + WebSocket server |
+| `src/apps/gui/` | the screen (React) and the window (Tauri, `src-tauri/`) |
+| `src/apps/wasm/` | the browser experiment |
+
+You need Rust, clang++ (C++20), Node.js and pnpm.
+
+```sh
+cd src/apps/gui && pnpm install && pnpm build          # the screen
+cd ../irodori-server && cargo build --release           # the server (builds the engine too)
+cd ../gui/src-tauri && cargo build --release            # the window
+```
+
+For the GPU backends see [`src/engines/irodori/README.md`](src/engines/irodori/README.md) (in Japanese). The release archives are made by the scripts in [`src/package/`](src/package); GitHub Actions runs the same scripts.
+
+## License
+
+This application is under the [MIT License](LICENSE). The bundled software and its license texts are listed in the application ("License information") and in `THIRD-PARTY-LICENSES.txt` in the archives.
+
+## Acknowledgments
+
+- [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) by Aratako: the models and the original implementation
+- [DACVAE](https://github.com/facebookresearch/dacvae) and [Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec): the codec

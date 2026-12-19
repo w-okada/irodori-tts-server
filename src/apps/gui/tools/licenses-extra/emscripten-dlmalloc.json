@@ -1,0 +1,7 @@
+{
+  "name": "dlmalloc (WebAssembly build)",
+  "version": "2.8.6",
+  "license": "CC0-1.0",
+  "url": "https://gee.cs.oswego.edu/dl/html/malloc.html",
+  "text": "emscripten-dlmalloc.txt"
+}

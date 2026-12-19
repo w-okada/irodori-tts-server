@@ -1,0 +1,14 @@
+[package]
+name = "irn"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Safe Rust wrapper of the irodori engine's core API (src/engines/irodori, irn_tts.h): Irodori-TTS text-to-speech"
+license = "MIT"
+links = "irn"
+
+# 独立した crate (workspace には参加しない)。apps/ からは path 依存で使う。
+[workspace]
+
+[build-dependencies]
+cc = "1"

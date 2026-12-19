@@ -1,0 +1,7 @@
+{
+  "name": "Emscripten runtime (WebAssembly build)",
+  "version": "4.0.22",
+  "license": "MIT OR NCSA",
+  "url": "https://emscripten.org/",
+  "text": "emscripten.txt"
+}
