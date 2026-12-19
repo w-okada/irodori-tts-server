@@ -16,6 +16,8 @@ export function ModelCard(props: { data: AppData; actions: Actions; onManage: ()
     ready: t("stateReady"),
     error: t("stateError"),
   }[status.state];
+  // 丸印の色。緑: 準備完了、黄: 準備中、グレー: 停止中、赤: エラー
+  const stateDot = { stopped: "idle", loading: "wait", ready: "ok", error: "error" }[status.state];
   const downloading = status.downloads.some((d) => d.state === "downloading" || d.state === "installing");
   const missing = !settings.model_id
     ? t("needModel")
@@ -42,9 +44,6 @@ export function ModelCard(props: { data: AppData; actions: Actions; onManage: ()
               </span>
             </>
           ) : null}
-          <span className="pill" data-testid="engine-state">
-            {stateLabel}
-          </span>
         </div>
       </div>
       <div className="row between">
@@ -73,6 +72,10 @@ export function ModelCard(props: { data: AppData; actions: Actions; onManage: ()
         >
           {t("stop")}
         </button>
+        <span className="row tight" data-testid="engine-state">
+          <span className="dot" data-state={stateDot} />
+          {stateLabel}
+        </span>
       </div>
       {cannotStart ? <p className="notice">{cannotStart}</p> : null}
       {status.state === "loading" ? <p className="muted">{t("loadingDetail")}</p> : null}

@@ -194,6 +194,11 @@ meter {
 .row.between {
   justify-content: space-between;
 }
+.row.tight {
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 .stack {
   display: flex;
   flex-direction: column;
