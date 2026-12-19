@@ -80,17 +80,18 @@ Choose the backend in "Advanced settings".
 
 ## Speed
 
-Time to synthesize 5.4 seconds of audio (PDD 2 step, with reference audio, from receiving the text to the last sample).
+Time to synthesize about 5.6 seconds of audio (PDD 2 step, a voice with reference audio, from receiving the text to the last sample).
 
 | Machine | Backend | Fast decoder (24 kHz, default) | High-quality decoder (48 kHz) |
 |---|---|---|---|
-| Linux, Core i9-14900KF | CPU (8 threads) | 187 ms (29x real time) | 779 ms |
-| Linux, GeForce RTX 4090 | CUDA | 35 ms (154x) | 54 ms |
-| Windows 11, Ryzen 9 7900X | CPU | 220 ms (25x) | 901 ms |
-| Windows 11, Radeon RX 7900 XTX | Direct3D 12 | 45 ms (120x) | 80 ms |
-| macOS, M1 (8 cores, 16 GB) | CPU | 354 ms (15x) | 1,179 ms |
-| macOS, M1 | Metal | 275 ms (20x) | 1,157 ms |
+| Linux, Core i9-14900KF | CPU (8 threads) | 180 ms (31x real time) | 763 ms |
+| Linux, GeForce RTX 4090 | CUDA | 21 ms (269x) | 39 ms |
+| Windows 11, Ryzen 9 7900X | CPU (8 threads) | 228 ms (25x) | 905 ms |
+| Windows 11, Radeon RX 7900 XTX | Direct3D 12 | 35 ms (161x) | 67 ms |
+| macOS, M1 (8 cores, 16 GB) | CPU | 354 ms (16x) | 1,204 ms |
+| macOS, M1 | Metal | 244 ms (23x) | 1,107 ms |
 
+- Medians measured with the released server, sending a different sentence each time to `POST /api/v1/speak`. The first use of a voice adds 0.1 to 1.3 seconds for processing its reference audio.
 - The default fast decoder is [Semantic-DACVAE-Japanese-32dim-Fast-Decoder](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder). Its output is 24 kHz and has nothing above 12 kHz. The high-quality decoder writes 48 kHz; download it from "Advanced settings" (about 0.4 GB) and switch there. Voices work with either.
 - The fast decoder runs on the CPU with every backend. The GPU does the text encoding and the sampling.
 - With the same seed, the GPU backends produce audio of the same length as the CPU.

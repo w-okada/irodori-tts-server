@@ -80,17 +80,18 @@ curl http://127.0.0.1:18889/v1/audio/speech \
 
 ## 速度
 
-5.4 秒の音声を合成するのにかかった時間です (PDD 2 step、参照音声あり、文章の受け取りから最後の波形まで)。
+約 5.6 秒の音声を合成するのにかかった時間です (PDD 2 step、参照音声を登録した声、文章の受け取りから最後の波形まで)。
 
 | 機械 | バックエンド | 高速デコーダ (24 kHz、既定) | 高品質デコーダ (48 kHz) |
 |---|---|---|---|
-| Linux、Core i9-14900KF | CPU (8 スレッド) | 187 ms (29 倍速) | 779 ms |
-| Linux、GeForce RTX 4090 | CUDA | 35 ms (154 倍速) | 54 ms |
-| Windows 11、Ryzen 9 7900X | CPU | 220 ms (25 倍速) | 901 ms |
-| Windows 11、Radeon RX 7900 XTX | Direct3D 12 | 45 ms (120 倍速) | 80 ms |
-| macOS、M1 (8 コア、16 GB) | CPU | 354 ms (15 倍速) | 1,179 ms |
-| macOS、M1 | Metal | 275 ms (20 倍速) | 1,157 ms |
+| Linux、Core i9-14900KF | CPU (8 スレッド) | 180 ms (31 倍速) | 763 ms |
+| Linux、GeForce RTX 4090 | CUDA | 21 ms (269 倍速) | 39 ms |
+| Windows 11、Ryzen 9 7900X | CPU (8 スレッド) | 228 ms (25 倍速) | 905 ms |
+| Windows 11、Radeon RX 7900 XTX | Direct3D 12 | 35 ms (161 倍速) | 67 ms |
+| macOS、M1 (8 コア、16 GB) | CPU | 354 ms (16 倍速) | 1,204 ms |
+| macOS、M1 | Metal | 244 ms (23 倍速) | 1,107 ms |
 
+- 配布物のサーバに、毎回違う文を `POST /api/v1/speak` で送って測った中央値です。声を最初に使うときは、参照音声の処理に 0.1〜1.3 秒が加わります。
 - 既定の高速デコーダは [Semantic-DACVAE-Japanese-32dim-Fast-Decoder](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder) です。出力は 24 kHz で、12 kHz より上の音は出ません。48 kHz で出力する高品質デコーダは、「詳細設定」から追加でダウンロードして切り替えます (約 0.4 GB)。ボイスはどちらでもそのまま使えます。
 - 高速デコーダの復号は、どのバックエンドでも CPU で行います。GPU が受け持つのは、文章のエンコードとサンプリングです。
 - GPU 版の出力は、同じシードの CPU 版と長さが一致します。
