@@ -12,6 +12,9 @@ pub struct GlobalSettings {
     pub voice_id: Option<String>,
     /// "cpu" / "cuda" (Linux) / "dx" (Windows) / "metal" (macOS)。GPU のものはライブラリが要る ([`crate::backends`])。
     pub backend: String,
+    /// デコーダ。"fast": 高速デコーダ (24 kHz。既定)。"standard": 高品質版 = 元の DACVAE (48 kHz。追加で取得する)。
+    /// 選んだほうのファイルが無く、もう一方があれば、そちらで動く。
+    pub decoder: String,
     /// CPU スレッド数 (0: エンジンの既定 = min(8, ハードウェアスレッド数))。
     pub threads: u32,
     /// スレッドごとの論理 CPU (空: 固定しない)。
@@ -32,6 +35,7 @@ impl Default for GlobalSettings {
             model_id: None,
             voice_id: None,
             backend: "cpu".into(),
+            decoder: "fast".into(),
             threads: 0,
             cpu_affinity: Vec::new(),
             gpu_device: None,
@@ -43,9 +47,10 @@ impl Default for GlobalSettings {
 }
 
 /// 変えるとエンジンの作り直しが要る項目。
-const ENGINE_KEYS: [&str; 6] = [
+const ENGINE_KEYS: [&str; 7] = [
     "model_id",
     "backend",
+    "decoder",
     "threads",
     "cpu_affinity",
     "gpu_device",
@@ -58,6 +63,12 @@ impl GlobalSettings {
             return Err(ServerCoreError::invalid(format!(
                 "unknown backend: {}",
                 self.backend
+            )));
+        }
+        if self.decoder != "standard" && self.decoder != "fast" {
+            return Err(ServerCoreError::invalid(format!(
+                "unknown decoder: {}",
+                self.decoder
             )));
         }
         if self.threads > 256 {

@@ -11,9 +11,7 @@ fn data_dir(name: &str) -> PathBuf {
     // モデルをハードリンクで取り込めるように、既定ではモデルと同じファイルシステム (ホーム) の下に作る
     let base = std::env::var_os("IRN_TEST_TMP")
         .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache/irodori-tmp"))
-        })
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache/irodori-tmp")))
         .unwrap_or_else(std::env::temp_dir);
     let dir = base.join(format!("server-core-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

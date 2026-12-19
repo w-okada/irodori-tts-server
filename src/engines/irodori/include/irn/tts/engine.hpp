@@ -228,6 +228,12 @@ class Engine {
     load_tokenizer(c.tokenizer_dir.empty() ? detail::parent_dir(c.model_path) + "/tokenizer" : c.tokenizer_dir);
 
     const bool with_caption = model.voice_caption || model.style_caption;
+    // A fast-decoder codec file (lfm.hpp) is decoded on the CPU with every backend.
+    bool fast_decoder = false;
+    {
+      const irn::pth::Checkpoint ck(c.codec_path, codec_limits());
+      fast_decoder = irn::is_fast_decoder_file(ck);
+    }
     if (backend == kBackendCpu) {
       text_ = std::make_unique<CpuText>(*weights_, *th_, model_cfg_, bert_cfg, with_caption);
       weights_->release_pages();
@@ -237,7 +243,7 @@ class Engine {
       throw Error(kErrUnsupported, "Wasm supports only the CPU backend");
 #else
       // the three heavy parts on the GPU; everything else below is the same as with the CPU backend
-      GpuParts gpu = make_gpu_parts(backend, *weights_, model_cfg_, bert_cfg, c.codec_path, with_caption, model.duration,
+      GpuParts gpu = make_gpu_parts(backend, *weights_, model_cfg_, bert_cfg, fast_decoder ? std::string() : c.codec_path, with_caption, model.duration,
                                     max_frames, max_context_tokens, eps_, c.gpu_device);
       text_ = std::move(gpu.text);
       dit_ = std::move(gpu.dit);
@@ -256,11 +262,18 @@ class Engine {
       throw Error(kErrLoad, "the parts of the model do not fit together (latent / text / timestep dimensions)");
     {
       const irn::pth::Checkpoint ck(c.codec_path, codec_limits());
-      if (!decoder_) decoder_ = std::make_unique<CpuDecoder>(ck, *th_, max_frames, c.short_frames < 0 ? 32 : c.short_frames);
+      if (fast_decoder) decoder_ = std::make_unique<CpuLfmDecoder>(ck, *th_, max_frames);
+      else if (!decoder_) decoder_ = std::make_unique<CpuDecoder>(ck, *th_, max_frames, c.short_frames < 0 ? 32 : c.short_frames);
       codec_fingerprint = DacvaeEncoder::fingerprint(ck);
+      enc_sample_rate_ = fast_decoder ? DacvaeEncoder::codec_sample_rate(ck) : decoder_->sample_rate;
     }
     sample_rate = decoder_->sample_rate;
     hop = decoder_->hop;
+    // The encoder's side of the codec: the same frame rate, possibly another sampling rate (fast decoder: the
+    // encoder reads 48 kHz, the decoder writes 24 kHz).  A voice is tied to this side only.
+    enc_hop_ = int(int64_t(hop) * enc_sample_rate_ / sample_rate);
+    if (int64_t(enc_hop_) * sample_rate != int64_t(hop) * enc_sample_rate_)
+      throw Error(kErrLoad, "the codec's encoder and decoder have different frame rates");
     if (decoder_->latent_dim != latent_dim) throw Error(kErrLoad, "the codec's latent dimension differs from the model's");
     block_.resize(size_t(decoder_->max_block()));
     build_schedule();
@@ -351,7 +364,7 @@ class Engine {
         size != kVoiceHeader + size_t(frames) * size_t(latent_dim) * sizeof(float))
       throw Error(kErrVoice, "the voice blob is damaged or was made for another latent dimension");
     if (get64(p + 56) != checksum(p + kVoiceHeader, size - kVoiceHeader)) throw Error(kErrVoice, "the voice blob is damaged (checksum)");
-    if (v->codec_fingerprint != codec_fingerprint || v->sample_rate != sample_rate || v->hop != hop)
+    if (v->codec_fingerprint != codec_fingerprint || v->sample_rate != enc_sample_rate_ || v->hop != enc_hop_)
       throw Error(kErrVoice, "the voice was made with another codec; create it again from the audio");
     if (get32(p + 48) != kVoicePreprocessVersion || v->normalize_db != kNormalizeDb)
       throw Error(kErrVoice, "the voice was made with another preprocessing; create it again from the audio");
@@ -601,7 +614,7 @@ class Engine {
     if (!encoder_) {
       const irn::pth::Checkpoint ck(cfg_.codec_path, codec_limits());
       auto enc = std::make_unique<DacvaeEncoder>(ck, *th_);
-      if (enc->latent_dim != latent_dim || enc->hop != hop || enc->sample_rate != sample_rate)
+      if (enc->latent_dim != latent_dim || enc->hop != enc_hop_ || enc->sample_rate != enc_sample_rate_)
         throw Error(kErrLoad, "the codec's encoder does not match its decoder");
       encoder_ = std::move(enc);
     }
@@ -630,8 +643,8 @@ class Engine {
     v.speaker_dim = dim;
     v.owner = serial;
     v.codec_fingerprint = codec_fingerprint;
-    v.sample_rate = sample_rate;
-    v.hop = hop;
+    v.sample_rate = enc_sample_rate_;
+    v.hop = enc_hop_;
     v.latent_dim = latent_dim;
     v.speaker_ms = irn::now_ms() - t0;
   }
@@ -771,6 +784,7 @@ class Engine {
   std::unique_ptr<DitBackend> dit_;
   std::unique_ptr<DecoderBackend> decoder_;
   std::unique_ptr<DacvaeEncoder> encoder_;  // made by the first voice_from_pcm
+  int enc_sample_rate_ = 0, enc_hop_ = 0;   // the encoder's side of the codec
   std::unique_ptr<LoudnessMeter> meter_;
   std::unique_ptr<LatentEncoder> speaker_;  // made by the first voice
   detail::Lru<std::string, TextCond> text_cache_;

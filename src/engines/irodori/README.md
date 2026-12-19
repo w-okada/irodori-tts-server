@@ -4,7 +4,14 @@ Irodori-TTS v5-Small の推論を、C++20 だけで書いたエンジン。外�
 (`model.safetensors`、codec の `weights.pth`、`tokenizer.json`) を直接読む。計算は fp32 のままで、量子化も fp16 も使わない。
 
 「本文 → 音声」の全部がこの中にある: 正規化、トークナイザ、本文と説明文のエンコード (ModernBERT)、長さ予測、
-サンプリング (DiT)、復号 (DACVAE)、参照音声の前処理とエンコード。出力は 48 kHz モノラルの float32。
+サンプリング (DiT)、復号、参照音声の前処理とエンコード。出力はモノラルの float32。
+
+復号は、渡した codec のファイルで決まる:
+
+- [Semantic-DACVAE-Japanese-32dim-Fast-Decoder](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder): 高速デコーダ (`include/irn/lfm.hpp`)。出力は 24 kHz。どのバックエンドでも CPU で復号する。
+- [Semantic-DACVAE-Japanese-32dim](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim): 元の DACVAE のデコーダ (`include/irn/dacvae.hpp` と GPU の実装)。出力は 48 kHz。
+
+エンコーダは同じなので、`irn_voice` はどちらの codec でも使える。出力の周波数は `irn_tts_get_info` の `sample_rate` でわかる。
 
 | バックエンド | OS | 実装 |
 |---|---|---|
@@ -20,7 +27,7 @@ Irodori-TTS v5-Small の推論を、C++20 だけで書いたエンジン。外�
 | `include/irn/irn_tts.h` | C API (本文 → 音声)。アプリが使うのはこれだけ |
 | `include/irn/irn.h` | 部品ごとの C API (復号、DiT、ModernBERT、線形層) |
 | `include/irn/tts/` | 全体の流れ: 正規化、トークナイザ、条件のエンコード、長さ予測、参照音声、バックエンドの切り口 |
-| `include/irn/{dacvae,dit,bert,conv,core,simd,accel,pth}.hpp` | CPU の実装 (ヘッダだけ) |
+| `include/irn/{dacvae,lfm,dit,bert,conv,core,simd,accel,pth}.hpp` | CPU の実装 (ヘッダだけ) |
 | `include/irn/{cuda,dx,metal}/` | GPU の実装 |
 | `src/` | C API の実装と、CUDA のカーネル |
 | `tools/build_{cuda,dx,metal}.sh` | GPU バックエンドのライブラリを作る |

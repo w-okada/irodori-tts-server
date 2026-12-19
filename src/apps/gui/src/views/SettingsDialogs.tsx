@@ -18,6 +18,7 @@ export function AdvancedDialog(props: { data: AppData; actions: Actions; onClose
   const t = useT();
   const { client, info, settings, status } = props.data;
   const [backend, setBackend] = useState(settings.backend);
+  const [decoder, setDecoder] = useState(settings.decoder);
   const [threads, setThreads] = useState(String(settings.threads));
   const [maxSeconds, setMaxSeconds] = useState(String(settings.max_seconds));
   const [segment, setSegment] = useState(String(settings.segment_max_chars));
@@ -31,6 +32,10 @@ export function AdvancedDialog(props: { data: AppData; actions: Actions; onClose
   const runtime = status.downloads.find((d) => d.kind === "runtime");
   const cuda = info.backends.find((b) => b.name === "cuda");
   const showRuntime = runtime && (runtime.state !== "none" || cuda?.available === false);
+  // 高品質版のデコーダ (48 kHz。追加で取得する)。取得 (か登録) してあるときだけ選べる
+  const hq = status.downloads.find((d) => d.id === "codec");
+  const hqReady = props.data.codec.present;
+  const fastReady = props.data.fastDecoder.present;
   // 取得が済んだら、使えるバックエンドを読み直す (再起動なしで CUDA が選べるようになる)
   const runtimeState = useRef(runtime?.state);
   const { run } = props.actions;
@@ -43,6 +48,7 @@ export function AdvancedDialog(props: { data: AppData; actions: Actions; onClose
     props.actions.run(async () => {
       const result = await client.patchSettings({
         backend,
+        decoder,
         threads: Math.max(0, Math.floor(Number(threads)) || 0),
         max_seconds: Math.max(0, Number(maxSeconds) || 0),
         segment_max_chars: Math.floor(Number(segment)) || 60,
@@ -87,6 +93,33 @@ export function AdvancedDialog(props: { data: AppData; actions: Actions; onClose
           <ul className="list">
             <DownloadRow item={runtime} data={props.data} actions={props.actions} />
           </ul>
+        </div>
+      ) : null}
+      <label className="field">
+        <span>{t("decoder")}</span>
+        <select
+          value={decoder}
+          onChange={(e) => setDecoder(e.target.value as typeof decoder)}
+          data-testid="decoder"
+        >
+          <option value="fast" disabled={!fastReady && decoder !== "fast"}>
+            {t("decoderFast")}
+            {fastReady ? "" : ` (${t("decoderMissing")})`}
+          </option>
+          <option value="standard" disabled={!hqReady && decoder !== "standard"}>
+            {t("decoderStandard")}
+            {hqReady ? "" : ` (${t("decoderMissing")})`}
+          </option>
+        </select>
+      </label>
+      {hq ? (
+        <div className="stack tight" data-testid="hq-decoder">
+          <p className="muted small">{t("decoderNote")}</p>
+          {hqReady ? null : (
+            <ul className="list">
+              <DownloadRow item={hq} data={props.data} actions={props.actions} />
+            </ul>
+          )}
         </div>
       ) : null}
       <label className="field">

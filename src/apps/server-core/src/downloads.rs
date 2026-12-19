@@ -78,6 +78,9 @@ const TOKENIZER_CONFIG: CatalogFile = CatalogFile {
     url: "",
 };
 
+/// 高速デコーダつきの codec (既定で取得して使う)。もう 1 つの `codec` は高品質版 (48 kHz) で、任意の取得物。
+pub const FAST_DECODER_ID: &str = "fast-decoder";
+
 pub const CATALOG: &[CatalogItem] = &[
     CatalogItem {
         id: "codec",
@@ -87,11 +90,27 @@ pub const CATALOG: &[CatalogItem] = &[
         revision: "2ad9673b0a5e8c81a387e50fe5a83b5d9af97444",
         page: "",
         license: "MIT",
-        default: true,
+        default: false,
         files: &[CatalogFile {
             path: "weights.pth",
             bytes: 429_620_065,
             sha256: "db120339c5ee7eca1912cdf29bc612b947a0808e69c3cebfb4936b45a762c1d5",
+            url: "",
+        }],
+    },
+    CatalogItem {
+        id: "fast-decoder",
+        name: "Semantic-DACVAE-Japanese-32dim-Fast-Decoder",
+        kind: "codec",
+        repo: "Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder",
+        revision: "07a777cadedefe89c69a542abf3299b9f90e98c0",
+        page: "",
+        license: "MIT",
+        default: true,
+        files: &[CatalogFile {
+            path: "weights.pth",
+            bytes: 146_453_769,
+            sha256: "32a47bc08975f17a62d1b706f55b1d1971d0cd8df23670a16d12c76c07bce032",
             url: "",
         }],
     },

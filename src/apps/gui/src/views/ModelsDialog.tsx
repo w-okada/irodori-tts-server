@@ -58,7 +58,7 @@ export function ModelsDialog(props: { data: AppData; actions: Actions; onClose: 
       </label>
 
       <div className="stack tight">
-        <h3>{t("codec")}</h3>
+        <h3>{t("codecHq")}</h3>
         <p className="muted">
           {codec.present ? t("codecPresent", { size: gigabytes(codec.file_bytes) }) : t("codecMissing")}
         </p>

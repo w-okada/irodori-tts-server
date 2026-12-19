@@ -93,7 +93,7 @@ export class Client {
   start = () => this.json<Status>("POST", "/engine/start");
   stop = () => this.json<Status>("POST", "/engine/stop");
 
-  models = () => this.json<{ models: Model[]; codec: Codec }>("GET", "/models");
+  models = () => this.json<{ models: Model[]; codec: Codec; fast_decoder: Codec }>("GET", "/models");
   importModel = (path: string, name: string) =>
     this.json<{ model: Model }>("POST", "/models/import", { path, name });
   deleteModel = (id: string) => this.json<unknown>("DELETE", `/models/${id}`);

@@ -4,7 +4,8 @@
 //! models/<id>/model.safetensors       本体 (必須)
 //!             tokenizer/tokenizer.json, tokenizer_config.json
 //!             meta.json               情報
-//! codec/weights.pth                   DACVAE (潜在表現 ⇔ 波形。全モデル共通)
+//! codec/fast-decoder.pth              高速デコーダつきの codec (24 kHz。既定。全モデル共通)
+//! codec/weights.pth                   高品質版の codec = 元の DACVAE (48 kHz。任意)
 //! ```
 //!
 //! モデルの種類と受け付ける条件は、取り込み時にファイルのヘッダーから読む (読み込みはしない)。
@@ -59,6 +60,8 @@ pub struct CodecStatus {
 pub struct ModelStore {
     root: PathBuf,
     codec: PathBuf,
+    /// 高速デコーダつきの codec (同じエンコーダ + 24 kHz のデコーダ)。既定で使うのはこちらで、`codec` は高品質版 (48 kHz、任意)。
+    fast_codec: PathBuf,
     /// meta.json の読み替えと取り込みを直列にする。
     lock: Mutex<()>,
     /// 一覧が変わるたびに増える。
@@ -76,6 +79,7 @@ impl ModelStore {
         Ok(ModelStore {
             root,
             codec: codec.join("weights.pth"),
+            fast_codec: codec.join("fast-decoder.pth"),
             lock: Mutex::new(()),
             rev: AtomicU64::new(0),
         })
@@ -243,6 +247,17 @@ impl ModelStore {
 
     /// codec (DACVAE の weights.pth) を登録 / 差し替える。中身の検査はエンジンの読み込み時に行われる。
     pub fn set_codec(&self, source: &Path) -> ServerCoreResult<CodecStatus> {
+        self.put_codec(source, &self.codec)?;
+        Ok(self.codec_status())
+    }
+
+    /// 高速デコーダつきの codec を登録 / 差し替える。
+    pub fn set_fast_codec(&self, source: &Path) -> ServerCoreResult<CodecStatus> {
+        self.put_codec(source, &self.fast_codec)?;
+        Ok(self.fast_codec_status())
+    }
+
+    fn put_codec(&self, source: &Path, target: &Path) -> ServerCoreResult<()> {
         if !source.is_file() {
             return Err(ServerCoreError::not_found(format!(
                 "codec file not found: {}",
@@ -250,26 +265,58 @@ impl ModelStore {
             )));
         }
         let _guard = self.lock.lock().unwrap();
-        let mut tmp = self.codec.clone().into_os_string();
+        let mut tmp = target.to_path_buf().into_os_string();
         tmp.push(".new");
         let tmp = PathBuf::from(tmp);
         let _ = fs::remove_file(&tmp);
         link_or_copy(source, &tmp)?;
-        fs::rename(&tmp, &self.codec).map_err(|e| ServerCoreError::io("codec", e))?;
+        fs::rename(&tmp, target).map_err(|e| ServerCoreError::io("codec", e))?;
         self.rev.fetch_add(1, Ordering::Relaxed);
-        Ok(self.codec_status())
+        Ok(())
     }
 
-    /// codec を消す (無ければ何もしない)。
+    /// codec を消す (高速デコーダつきのものも。無ければ何もしない)。
     pub fn remove_codec(&self) -> ServerCoreResult<()> {
         let _guard = self.lock.lock().unwrap();
-        match fs::remove_file(&self.codec) {
-            Ok(()) => {
-                self.rev.fetch_add(1, Ordering::Relaxed);
-                Ok(())
+        for path in [&self.codec, &self.fast_codec] {
+            match fs::remove_file(path) {
+                Ok(()) => {
+                    self.rev.fetch_add(1, Ordering::Relaxed);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(ServerCoreError::io("codec", e)),
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(ServerCoreError::io("codec", e)),
+        }
+        Ok(())
+    }
+
+    pub fn fast_codec_status(&self) -> CodecStatus {
+        let bytes = fs::metadata(&self.fast_codec).map(|m| m.len()).ok();
+        CodecStatus {
+            present: bytes.is_some(),
+            file_bytes: bytes.unwrap_or(0),
+        }
+    }
+
+    /// codec が 1 つでもあるか (高速デコーダつきのものか、高品質版)。
+    pub fn any_codec(&self) -> bool {
+        self.codec.is_file() || self.fast_codec.is_file()
+    }
+
+    /// エンジンに渡す codec のファイル。`fast`: 高速デコーダつきのものを望む (false: 高品質版)。
+    /// 望んだほうが無く、もう一方があれば、そちらを返す (2 つ目の値が、実際に返したのが高速デコーダつきか)。
+    pub fn codec_path_for(&self, fast: bool) -> ServerCoreResult<(PathBuf, bool)> {
+        let (first, second) = if fast {
+            (&self.fast_codec, &self.codec)
+        } else {
+            (&self.codec, &self.fast_codec)
+        };
+        if first.is_file() {
+            Ok((first.clone(), fast))
+        } else if second.is_file() {
+            Ok((second.clone(), !fast))
+        } else {
+            Err(ServerCoreError::not_found("no codec is downloaded"))
         }
     }
 

@@ -49,6 +49,8 @@ export interface Settings {
   model_id: string | null;
   voice_id: string | null;
   backend: string;
+  /** "standard": 元のデコーダ (48 kHz)。"fast": 高速デコーダ (24 kHz。取得済みのときだけ)。 */
+  decoder: "standard" | "fast";
   threads: number;
   cpu_affinity: number[];
   gpu_device: number | null;

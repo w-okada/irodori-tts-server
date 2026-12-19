@@ -63,8 +63,7 @@ export const en = {
   stateReady: "Ready",
   stateError: "Error",
   needModel: "No model is selected. Download or import one in “Manage models” and select it there.",
-  needCodec:
-    "The codec (DACVAE weights.pth) is not registered. Download or register it from “Manage models”.",
+  needCodec: "There is no codec. Download it from “Manage models”.",
   loadingDetail: "Loading the model. This takes a few seconds.",
 
   speakText: "Text to speak",
@@ -107,6 +106,12 @@ export const en = {
   cudaRuntimeNote:
     "GPU (NVIDIA CUDA) needs NVIDIA's libraries (the CUDA runtime and cuBLAS). They are not bundled with the app and are downloaded from NVIDIA's distribution on PyPI (about 0.6 GB, 0.9 GB unpacked). Their use is subject to NVIDIA's license agreement (EULA). The NVIDIA driver is needed separately.",
   unavailableBackends: "Why some backends are unavailable",
+  decoder: "Decoder",
+  decoderStandard: "High quality (48 kHz)",
+  decoderFast: "Fast (24 kHz)",
+  decoderMissing: "not downloaded",
+  decoderNote:
+    "The default is the fast decoder (24 kHz output, nothing above 12 kHz). The high-quality decoder writes 48 kHz, but makes the last stage of synthesis much slower, above all on the CPU. Your voices work with either. To use the high-quality decoder, download it below (about 410 MB).",
   threads: "CPU threads (0: automatic)",
   maxSeconds: "Maximum length of one segment in seconds (0: 60)",
   segmentMaxChars: "Characters per segment when splitting long text (10–300)",
@@ -126,10 +131,12 @@ export const en = {
   logsEmpty: "(no records yet)",
 
   codec: "Codec",
+  codecHq: "Codec (high quality, 48 kHz)",
   cache: "Cache (latents of reference audio)",
 
-  codecPresent: "Registered ({size}). Shared by all models.",
-  codecMissing: "Not registered. Shared by all models.",
+  codecPresent: "Registered ({size}). Used when the decoder in the advanced settings is “High quality”.",
+  codecMissing:
+    "Not registered (optional). Download it from the list below, or register a weights.pth you have.",
   codecPathPlaceholder: "Path of weights.pth (on the server)",
   browse: "Browse…",
   register: "Register",

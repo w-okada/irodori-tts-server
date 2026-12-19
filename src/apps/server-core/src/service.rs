@@ -375,7 +375,18 @@ impl ServerCore {
         let config = irn::Config {
             model: self.inner.models.model_path(&model_id)?,
             tokenizer_dir: None,
-            codec: self.inner.models.codec_path()?,
+            codec: {
+                let want_fast = settings.decoder == "fast";
+                let (path, fast) = self.inner.models.codec_path_for(want_fast)?;
+                if fast != want_fast {
+                    self.inner.logs.info(format!(
+                        "decoder: {} is not downloaded, using {}",
+                        if want_fast { "fast" } else { "standard" },
+                        if fast { "fast" } else { "standard" }
+                    ));
+                }
+                path
+            },
             backend: irn::Backend::from_name(&settings.backend).unwrap_or_default(),
             gpu_device: settings.gpu_device,
             threads: (settings.threads > 0).then_some(settings.threads),
@@ -899,11 +910,14 @@ impl ServerCore {
     pub fn downloads(&self) -> Vec<crate::downloads::DownloadStatus> {
         let models = self.inner.models.list().unwrap_or_default();
         let codec = self.inner.models.codec_status().present;
+        let fast_codec = self.inner.models.fast_codec_status().present;
         crate::downloads::CATALOG
             .iter()
             .filter(|item| item.for_this_os())
             .map(|item| {
-                let installed = if item.kind == "codec" {
+                let installed = if item.id == crate::downloads::FAST_DECODER_ID {
+                    fast_codec
+                } else if item.kind == "codec" {
                     codec
                 } else if item.kind == "runtime" {
                     crate::runtime::cuda_installed(&self.options.data_dir)
@@ -1007,7 +1021,9 @@ impl ServerCore {
                 .map_err(ServerCoreError::invalid)?;
             return Ok(());
         }
-        if item.kind == "codec" {
+        if item.id == crate::downloads::FAST_DECODER_ID {
+            self.inner.models.set_fast_codec(&dir.join("weights.pth"))?;
+        } else if item.kind == "codec" {
             self.inner.models.set_codec(&dir.join("weights.pth"))?;
         } else {
             let meta = self.inner.models.import_with_source(
@@ -1023,7 +1039,7 @@ impl ServerCore {
         if auto
             && self.status().state == State::Stopped
             && self.settings().model_id.is_some()
-            && self.inner.models.codec_status().present
+            && self.inner.models.any_codec()
         {
             let _ = self.start();
         }
@@ -1034,9 +1050,9 @@ impl ServerCore {
         self.inner.downloads.stop(id)
     }
 
-    /// 最初の起動: codec が無ければ codec を、モデルが 1 つも無ければ既定のモデルを取得する。
+    /// 最初の起動: codec が 1 つも無ければ既定の codec (高速デコーダつき) を、モデルが 1 つも無ければ既定のモデルを取得する。
     pub fn download_missing(self: &Arc<Self>) {
-        let codec = self.inner.models.codec_status().present;
+        let codec = self.inner.models.any_codec();
         let no_models = self.inner.models.list().is_ok_and(|m| m.is_empty());
         for item in crate::downloads::CATALOG.iter().filter(|i| i.default) {
             if (item.kind == "codec" && !codec) || (item.kind == "model" && no_models) {

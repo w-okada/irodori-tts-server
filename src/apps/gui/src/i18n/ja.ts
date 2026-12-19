@@ -65,8 +65,7 @@ export const ja: Dict = {
   stateError: "エラー",
   needModel:
     "モデルが選ばれていません。「モデルを管理」でダウンロードするか取り込んで、そこで選んでください。",
-  needCodec:
-    "codec (DACVAE の weights.pth) が未登録です。「モデルを管理」でダウンロードするか登録してください。",
+  needCodec: "codec がありません。「モデルを管理」でダウンロードしてください。",
   loadingDetail: "モデルを読み込んでいます。数秒かかります。",
 
   speakText: "読み上げテキスト",
@@ -108,6 +107,12 @@ export const ja: Dict = {
   cudaRuntimeNote:
     "GPU (NVIDIA CUDA) には NVIDIA のライブラリ (CUDA ランタイムと cuBLAS) が要ります。アプリには同梱していないので、NVIDIA の配布元 (PyPI) からダウンロードします (約 0.6 GB、展開後 0.9 GB)。利用には NVIDIA の利用許諾 (EULA) が適用されます。NVIDIA のドライバは別に必要です。",
   unavailableBackends: "使えないバックエンドの理由",
+  decoder: "デコーダ",
+  decoderStandard: "高品質 (48 kHz)",
+  decoderFast: "高速 (24 kHz)",
+  decoderMissing: "未取得",
+  decoderNote:
+    "既定は高速デコーダです (出力は 24 kHz で、12 kHz より上の音は出ません)。高品質版は 48 kHz で出力しますが、音声を作る最後の段が大幅に遅くなります (特に CPU)。登録済みのボイスは、どちらでもそのまま使えます。高品質版を使うには、下からダウンロードします (約 410 MB)。",
   threads: "CPU スレッド数 (0: 自動)",
   maxSeconds: "1 セグメントの長さの上限 (秒。0: 60)",
   segmentMaxChars: "長い文章を分けるときの 1 セグメントの文字数 (10〜300)",
@@ -127,10 +132,11 @@ export const ja: Dict = {
   logsEmpty: "(まだ記録がありません)",
 
   codec: "codec",
+  codecHq: "codec (高品質版、48 kHz)",
   cache: "キャッシュ (参照音声の潜在表現)",
 
-  codecPresent: "登録済み ({size})。全モデルで共通に使います。",
-  codecMissing: "未登録です。全モデルで共通に使います。",
+  codecPresent: "登録済み ({size})。詳細設定でデコーダを「高品質」にすると使います。",
+  codecMissing: "未登録です (任意)。下の一覧からダウンロードするか、手元の weights.pth を登録します。",
   codecPathPlaceholder: "weights.pth のパス (サーバの上)",
   browse: "参照…",
   register: "登録",

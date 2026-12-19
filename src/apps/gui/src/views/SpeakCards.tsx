@@ -8,7 +8,7 @@ import { ScriptDialog } from "./ScriptDialog";
 /** モデルの選択と、エンジンの開始 / 停止。 */
 export function ModelCard(props: { data: AppData; actions: Actions; onManage: () => void }) {
   const t = useT();
-  const { client, status, settings, models, codec } = props.data;
+  const { client, status, settings, models, codec, fastDecoder } = props.data;
   const running = status.state === "ready" || status.state === "loading";
   const stateLabel = {
     stopped: t("stateStopped"),
@@ -17,7 +17,11 @@ export function ModelCard(props: { data: AppData; actions: Actions; onManage: ()
     error: t("stateError"),
   }[status.state];
   const downloading = status.downloads.some((d) => d.state === "downloading" || d.state === "installing");
-  const missing = !settings.model_id ? t("needModel") : !codec.present ? t("needCodec") : null;
+  const missing = !settings.model_id
+    ? t("needModel")
+    : !codec.present && !fastDecoder.present
+      ? t("needCodec")
+      : null;
   // 取得中なら、手で登録する案内ではなく、待つ案内を出す
   const cannotStart = missing && downloading ? t("waitingDownload") : missing;
 

@@ -1,0 +1,7 @@
+{
+  "name": "Hugging Face Transformers (Liquid Codec / LFM layers: the structure of the fast decoder)",
+  "version": "",
+  "license": "Apache-2.0",
+  "url": "https://github.com/huggingface/transformers",
+  "text": "transformers-lfm.txt"
+}

@@ -251,6 +251,7 @@ fn models_json(app: &App) -> Result<Value, ServerCoreError> {
     Ok(json!({
         "models": app.core.models().list()?,
         "codec": app.core.models().codec_status(),
+        "fast_decoder": app.core.models().fast_codec_status(),
         "rev": app.core.models().rev(),
     }))
 }

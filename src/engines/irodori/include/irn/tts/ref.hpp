@@ -19,6 +19,7 @@
 #include <numeric>
 #include <string>
 #include <vector>
+#include "../lfm.hpp"
 #include "../conv.hpp"
 #include "../core.hpp"
 #include "../nn.hpp"
@@ -210,7 +211,7 @@ class DacvaeEncoder {
   int margin_frames = 0, chunk_frames = 64;
 
   DacvaeEncoder(const irn::pth::Checkpoint& ck, Threads& th) : th_(th), ar_(size_t(1) << 30, false) {
-    irn::Weights w{&ck, ck.get(ck.root, "state_dict")};
+    irn::Weights w{&ck, state_dict_of(ck)};
     if (w.dict < 0) throw std::runtime_error("the codec file has no state_dict");
     ex_.pool = &th.pool;
     ex_.scratch = th.scratch.data();
@@ -266,7 +267,7 @@ class DacvaeEncoder {
   // A stable fingerprint of the tensors the encoder reads (names, shapes and bytes): two codec files with the
   // same value give the same latent for the same audio.
   static uint64_t fingerprint(const irn::pth::Checkpoint& ck) {
-    const int dict = ck.get(ck.root, "state_dict");
+    const int dict = state_dict_of(ck);
     if (dict < 0) throw std::runtime_error("the codec file has no state_dict");
     const irn::pth::Obj& d = ck.at(dict);
     uint64_t h = 0x9E3779B97F4A7C15ull;
@@ -295,9 +296,19 @@ class DacvaeEncoder {
     return h;
   }
 
+  // The dict with the encoder's tensors: "state_dict" of a DACVAE weights file, "encoder" / "state_dict" of a
+  // fast-decoder file (the same DACVAE encoder next to another decoder, see lfm.hpp).  -1 if absent.
+  static int state_dict_of(const irn::pth::Checkpoint& ck) {
+    using irn::pth::Kind;
+    if (ck.root < 0 || ck.at(ck.root).kind != Kind::Dict) return -1;
+    if (!irn::is_fast_decoder_file(ck)) return ck.get(ck.root, "state_dict");
+    const int enc = ck.get(ck.root, "encoder");
+    return enc >= 0 && ck.at(enc).kind == Kind::Dict ? ck.get(enc, "state_dict") : -1;
+  }
+
   static int codec_sample_rate(const irn::pth::Checkpoint& ck) {
     using irn::pth::Kind;
-    const int md = ck.get(ck.root, "metadata");
+    const int md = ck.get(ck.root, irn::is_fast_decoder_file(ck) ? "encoder" : "metadata");
     if (md >= 0 && ck.at(md).kind == Kind::Dict) {
       const int kw = ck.get(md, "kwargs");
       if (kw >= 0 && ck.at(kw).kind == Kind::Dict) {

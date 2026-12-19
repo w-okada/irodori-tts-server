@@ -4,9 +4,9 @@
 
 日本語の音声合成モデル [Irodori-TTS v5-Small](https://huggingface.co/dena-ai/Irodori-TTS-v5-Small-PDD-2step) を、手元の PC で動かすためのアプリケーションです。Python も PyTorch も要りません。推論エンジンは C++ の自前実装で、ダウンロードして展開すればそのまま動きます。
 
-- **読み上げ**: 文章を入力すると 48 kHz の音声になります。できた分から順に再生します。
+- **読み上げ**: 文章を入力すると音声になります (24 kHz。高品質の 48 kHz も選べます)。できた分から順に再生します。
 - **声の指定**: 数秒の参照音声から声を作るか、「落ち着いた女性の声」のような説明文で指定します。話し方 (ゆっくり、優しく など) も説明文で指定できます。
-- **GPU 対応**: Windows は Direct3D 12 (メーカーを問わない)、macOS は Metal、Linux は NVIDIA CUDA。GPU が無くても CPU で動きます。
+- **GPU 対応**: Windows は Direct3D 12 (メーカーを問わない)、macOS は Metal、Linux は NVIDIA CUDA。GPU が無くても CPU だけで実時間の 15〜30 倍の速さで動きます。
 - **API**: REST と WebSocket のほか、OpenAI の Speech API と同じ形の `POST /v1/audio/speech` を持ちます。
 - **量子化なし**: デスクトップ版は fp32 のまま計算します。
 
@@ -80,19 +80,20 @@ curl http://127.0.0.1:18889/v1/audio/speech \
 
 ## 速度
 
-5.4 秒の音声を合成するのにかかった時間です (PDD 2 step、文章の受け取りから最後の波形まで)。
+5.4 秒の音声を合成するのにかかった時間です (PDD 2 step、参照音声あり、文章の受け取りから最後の波形まで)。
 
-| 機械 | バックエンド | 合成時間 | 実時間比 |
+| 機械 | バックエンド | 高速デコーダ (24 kHz、既定) | 高品質デコーダ (48 kHz) |
 |---|---|---|---|
-| Linux、Core i9-14900KF | CPU | 749 ms | 7 倍速 |
-| Linux、GeForce RTX 4090 | CUDA | 54 ms | 100 倍速 |
-| Windows 11、Ryzen 9 7900X | CPU | 836 ms | 6.5 倍速 |
-| Windows 11、Radeon RX 7900 XTX | Direct3D 12 | 80 ms | 68 倍速 |
-| macOS、M1 (8 コア、16 GB) | CPU | 1,170 ms | 4.6 倍速 |
-| macOS、M1 | Metal | 1,161 ms | 4.7 倍速 |
+| Linux、Core i9-14900KF | CPU (8 スレッド) | 187 ms (29 倍速) | 779 ms |
+| Linux、GeForce RTX 4090 | CUDA | 35 ms (154 倍速) | 54 ms |
+| Windows 11、Ryzen 9 7900X | CPU | 220 ms (25 倍速) | 901 ms |
+| Windows 11、Radeon RX 7900 XTX | Direct3D 12 | 45 ms (120 倍速) | 80 ms |
+| macOS、M1 (8 コア、16 GB) | CPU | 354 ms (15 倍速) | 1,179 ms |
+| macOS、M1 | Metal | 275 ms (20 倍速) | 1,157 ms |
 
-- GPU 版の出力は、同じシードの CPU 版と長さが一致し、波形の差は SNR で 71〜112 dB です。
-- M1 では Metal と CPU がほぼ同じ速さです。短い文は CPU のほうが速くなります。
+- 既定の高速デコーダは [Semantic-DACVAE-Japanese-32dim-Fast-Decoder](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder) です。出力は 24 kHz で、12 kHz より上の音は出ません。48 kHz で出力する高品質デコーダは、「詳細設定」から追加でダウンロードして切り替えます (約 0.4 GB)。ボイスはどちらでもそのまま使えます。
+- 高速デコーダの復号は、どのバックエンドでも CPU で行います。GPU が受け持つのは、文章のエンコードとサンプリングです。
+- GPU 版の出力は、同じシードの CPU 版と長さが一致します。
 - 動作を確かめたのは上の機械だけです。NVIDIA / Intel の GPU での Direct3D 12 と、M1 以外の Mac は未確認です。
 
 ## モデルと利用上の注意
@@ -101,7 +102,8 @@ curl http://127.0.0.1:18889/v1/audio/speech \
 |---|---|---|
 | Irodori-TTS v5-Small PDD 2 step / 4 step | [dena-ai](https://huggingface.co/dena-ai) | MIT |
 | Irodori-TTS v5-Small MeanFlow 4 step | [Aratako](https://huggingface.co/Aratako/Irodori-TTS-v5-Small-MF) | MIT |
-| Semantic-DACVAE-Japanese-32dim (codec) | [Aratako](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) | MIT |
+| Semantic-DACVAE-Japanese-32dim-Fast-Decoder (codec、既定) | [Aratako](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder) | MIT |
+| Semantic-DACVAE-Japanese-32dim (codec、高品質版。任意) | [Aratako](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) | MIT |
 
 モデルカードには利用上の制限が書かれています。**本人の同意なしに声を複製すること、なりすまし、誤解させる目的の音声の生成には使わないでください。** 参照音声には、話者本人の許可を得たものを使ってください。このアプリは、生成した音声に透かしを入れません。
 
@@ -138,3 +140,4 @@ GPU バックエンドのビルドは [`src/engines/irodori/README.md`](src/engi
 
 - [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) (Aratako 氏): モデルと元の実装
 - [DACVAE](https://github.com/facebookresearch/dacvae)、[Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec): codec
+- [Hugging Face Transformers](https://github.com/huggingface/transformers): 高速デコーダの構造 (Liquid Codec / LFM の層)

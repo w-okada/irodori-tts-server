@@ -4,9 +4,9 @@ English | [日本語](README.ja.md)
 
 A desktop application that runs the Japanese text-to-speech model [Irodori-TTS v5-Small](https://huggingface.co/dena-ai/Irodori-TTS-v5-Small-PDD-2step) on your own PC. No Python and no PyTorch: the inference engine is written from scratch in C++, so you download, unpack and run.
 
-- **Speech**: type text, get 48 kHz audio. Playback starts while the rest is still being generated.
+- **Speech**: type text, get audio (24 kHz; a high-quality 48 kHz decoder can be selected). Playback starts while the rest is still being generated.
 - **Voices**: clone a voice from a few seconds of reference audio, or describe one in words ("a calm female voice"). The speaking style ("slowly, gently") can be described too.
-- **GPU**: Direct3D 12 on Windows (any vendor), Metal on macOS, NVIDIA CUDA on Linux. It also runs on the CPU alone.
+- **GPU**: Direct3D 12 on Windows (any vendor), Metal on macOS, NVIDIA CUDA on Linux. Without a GPU it still runs 15 to 30 times faster than real time on the CPU.
 - **API**: REST and WebSocket, plus `POST /v1/audio/speech` in the shape of OpenAI's Speech API.
 - **No quantization**: the desktop builds compute in fp32.
 
@@ -80,19 +80,20 @@ Choose the backend in "Advanced settings".
 
 ## Speed
 
-Time to synthesize 5.4 seconds of audio (PDD 2 step, from receiving the text to the last sample).
+Time to synthesize 5.4 seconds of audio (PDD 2 step, with reference audio, from receiving the text to the last sample).
 
-| Machine | Backend | Time | Speed |
+| Machine | Backend | Fast decoder (24 kHz, default) | High-quality decoder (48 kHz) |
 |---|---|---|---|
-| Linux, Core i9-14900KF | CPU | 749 ms | 7x real time |
-| Linux, GeForce RTX 4090 | CUDA | 54 ms | 100x |
-| Windows 11, Ryzen 9 7900X | CPU | 836 ms | 6.5x |
-| Windows 11, Radeon RX 7900 XTX | Direct3D 12 | 80 ms | 68x |
-| macOS, M1 (8 cores, 16 GB) | CPU | 1,170 ms | 4.6x |
-| macOS, M1 | Metal | 1,161 ms | 4.7x |
+| Linux, Core i9-14900KF | CPU (8 threads) | 187 ms (29x real time) | 779 ms |
+| Linux, GeForce RTX 4090 | CUDA | 35 ms (154x) | 54 ms |
+| Windows 11, Ryzen 9 7900X | CPU | 220 ms (25x) | 901 ms |
+| Windows 11, Radeon RX 7900 XTX | Direct3D 12 | 45 ms (120x) | 80 ms |
+| macOS, M1 (8 cores, 16 GB) | CPU | 354 ms (15x) | 1,179 ms |
+| macOS, M1 | Metal | 275 ms (20x) | 1,157 ms |
 
-- With the same seed, the GPU backends produce audio of the same length as the CPU; the waveforms differ by 71 to 112 dB SNR.
-- On the M1, Metal and the CPU are about equally fast, and the CPU is faster for short sentences.
+- The default fast decoder is [Semantic-DACVAE-Japanese-32dim-Fast-Decoder](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder). Its output is 24 kHz and has nothing above 12 kHz. The high-quality decoder writes 48 kHz; download it from "Advanced settings" (about 0.4 GB) and switch there. Voices work with either.
+- The fast decoder runs on the CPU with every backend. The GPU does the text encoding and the sampling.
+- With the same seed, the GPU backends produce audio of the same length as the CPU.
 - Only the machines above have been tested. Direct3D 12 on NVIDIA / Intel GPUs and Macs other than the M1 are untested.
 
 ## Models and responsible use
@@ -101,7 +102,8 @@ Time to synthesize 5.4 seconds of audio (PDD 2 step, from receiving the text to 
 |---|---|---|
 | Irodori-TTS v5-Small PDD 2 step / 4 step | [dena-ai](https://huggingface.co/dena-ai) | MIT |
 | Irodori-TTS v5-Small MeanFlow 4 step | [Aratako](https://huggingface.co/Aratako/Irodori-TTS-v5-Small-MF) | MIT |
-| Semantic-DACVAE-Japanese-32dim (codec) | [Aratako](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) | MIT |
+| Semantic-DACVAE-Japanese-32dim-Fast-Decoder (codec, default) | [Aratako](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder) | MIT |
+| Semantic-DACVAE-Japanese-32dim (codec, high quality, optional) | [Aratako](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim) | MIT |
 
 The model cards restrict how the models may be used. **Do not clone a voice without the speaker's consent, impersonate anyone, or generate audio meant to mislead.** Use reference audio only with the speaker's permission. This application does not watermark the audio it generates.
 
@@ -138,3 +140,4 @@ This application is under the [MIT License](LICENSE). The bundled software and i
 
 - [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) by Aratako: the models and the original implementation
 - [DACVAE](https://github.com/facebookresearch/dacvae) and [Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec): the codec
+- [Hugging Face Transformers](https://github.com/huggingface/transformers): the structure of the fast decoder (Liquid Codec / LFM layers)

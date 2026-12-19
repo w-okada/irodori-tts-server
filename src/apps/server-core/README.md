@@ -33,6 +33,7 @@ while let Some(event) = speech.recv() {
 ```text
 settings.json
 models/<id>/model.safetensors, tokenizer/, meta.json
+codec/fast-decoder.pth    高速デコーダつきの codec (24 kHz。既定)
 codec/weights.pth
 voices/<id>/meta.json, ref.wav, latent-<版>.bin
 ```

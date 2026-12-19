@@ -557,7 +557,8 @@ GpuParts make_gpu_parts(const SafeTensors& w, const Json& model_cfg, const Json&
   w.release_pages();  // macOS: keeps the peak of the resident memory down while loading
   p.text = std::make_unique<GpuText<A>>(w, model_cfg, bert_cfg, with_caption, with_duration, device);
   w.release_pages();
-  p.decoder = std::make_unique<GpuDecoder<A>>(codec_path, frames, device);
+  // an empty codec_path: the caller brings its own decoder (the fast decoder, which runs on the CPU)
+  if (!codec_path.empty()) p.decoder = std::make_unique<GpuDecoder<A>>(codec_path, frames, device);
   return p;
 }
 

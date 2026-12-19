@@ -20,7 +20,10 @@ export interface AppData {
   status: Status;
   settings: Settings;
   models: Model[];
+  /** 高品質版の codec (48 kHz。任意)。 */
   codec: Codec;
+  /** 高速デコーダつきの codec (24 kHz。既定)。 */
+  fastDecoder: Codec;
   voices: Voice[];
 }
 
@@ -123,7 +126,16 @@ export function App() {
       client.voices(),
     ]);
     revs.current = { models: status.models_rev, voices: status.voices_rev };
-    setData({ client, info, status, settings, models: models.models, codec: models.codec, voices });
+    setData({
+      client,
+      info,
+      status,
+      settings,
+      models: models.models,
+      codec: models.codec,
+      fastDecoder: models.fast_decoder,
+      voices,
+    });
     setConnected(true);
   }, []);
 

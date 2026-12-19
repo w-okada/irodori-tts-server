@@ -30,7 +30,7 @@
 | `POST /api/v1/engine/start` | 設定のモデルでエンジンを読み込む (動いていれば作り直す)。すぐ戻る。`?wait=1` で読み込みが終わるまで待つ |
 | `POST /api/v1/engine/stop` | エンジンを破棄する |
 
-設定の項目: `model_id`、`voice_id` (既定の声)、`backend` (`cpu` / `cuda` = Linux / `dx` = Windows / `metal` = macOS。`info` の `backends` で `available` のもの)、`threads` (0: 自動)、`cpu_affinity`、`gpu_device` (`dx` のアダプタ番号。省略で既定)、
+設定の項目: `model_id`、`voice_id` (既定の声)、`backend` (`cpu` / `cuda` = Linux / `dx` = Windows / `metal` = macOS。`info` の `backends` で `available` のもの)、`threads` (0: 自動)、`cpu_affinity`、`gpu_device` (`dx` のアダプタ番号。省略で既定)、`decoder` (`fast` = 高速デコーダで 24 kHz、既定 / `standard` = 高品質版で 48 kHz。高品質版は取得物 `codec` を追加で取得する。選んだほうが無く、もう一方があれば、そちらで動く)、
 `max_seconds` (0: 60)、`segment_max_chars` (10〜300、既定 60)、`speed` (話速。0.5〜2、既定 1)。`voice_id`、`segment_max_chars`、`speed` 以外は、変えた後に
 `engine/start` で反映される (`restart_required`)。
 
@@ -38,7 +38,7 @@
 
 | | |
 |---|---|
-| `GET /api/v1/models` | `{"models": [...], "codec": {"present", "file_bytes"}}` |
+| `GET /api/v1/models` | `{"models": [...], "codec": {"present", "file_bytes"}, "fast_decoder": {"present", "file_bytes"}}` |
 | `POST /api/v1/models/import` | `{"path", "name", "tokenizer_dir"?}`。`path` はサーバの上の model.safetensors。tokenizer は既定で隣の `tokenizer` フォルダ |
 | `PATCH /api/v1/models/:id` | `{"name"?, "description"?}` |
 | `DELETE /api/v1/models/:id` | 使用中なら 409 |
@@ -121,7 +121,7 @@
 
 | | |
 |---|---|
-| `POST /api/v1/speak` | 最後まで合成して WAV (48 kHz モノラル 16 bit) を返す。統計は `X-Speech-Stats` ヘッダー (JSON) |
+| `POST /api/v1/speak` | 最後まで合成して WAV (モノラル 16 bit。高速デコーダは 24 kHz、高品質版は 48 kHz) を返す。統計は `X-Speech-Stats` ヘッダー (JSON) |
 | `POST /api/v1/speak/cancel` | `{"id"?}`。省略すると全部の発話を打ち切る |
 
 ### `POST /v1/audio/speech` (OpenAI の Speech API と同じ形)
@@ -135,7 +135,7 @@ OpenAI のクライアントの `base_url` を `http://<このサーバ>/v1` に
 | `voice` | 声の id (UUID) か、声の名前 (同じ名前が複数あれば、作成順で最初)。文字列か `{"id": "..."}`。省略すると設定の既定の声 |
 | `instructions` | 話し方の説明文 (`style_caption`) |
 | `speed` | 話速。0.5〜2 の外は、上限と下限に丸める |
-| `response_format` | `wav` (48 kHz) か `pcm` (24 kHz。ヘッダーなし)。どちらも 16 bit モノラル。省略すると `wav`。ほか (`mp3` など) は 400 |
+| `response_format` | `wav` (高速デコーダは 24 kHz、高品質版は 48 kHz) か `pcm` (24 kHz。ヘッダーなし)。どちらも 16 bit モノラル。省略すると `wav`。ほか (`mp3` など) は 400 |
 | `model` | 受け取るだけ (動いているモデルを使う) |
 | `stream_format` | 省略か `audio`。`sse` は 400 |
 

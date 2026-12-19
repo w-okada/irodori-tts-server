@@ -9,6 +9,7 @@
 #include "../bert.hpp"
 #include "../dacvae.hpp"
 #include "../dit.hpp"
+#include "../lfm.hpp"
 #include "backend.hpp"
 #include "common.hpp"
 #include "json.hpp"
@@ -337,6 +338,49 @@ class CpuDecoder : public DecoderBackend {
   std::vector<float> z_;
   int threads_, frames_ = 0;
   bool whole_ = false;
+};
+
+// The fast decoder (lfm.hpp): 24 kHz output from the same latents.  It runs on the CPU with every backend (a few
+// milliseconds per second of audio).  An utterance is decoded in blocks of kBlockFrames with the receptive field
+// as context on both sides, which gives the result of a single pass.
+class CpuLfmDecoder : public DecoderBackend {
+ public:
+  static constexpr int kBlockFrames = 250;  // 10 s
+
+  CpuLfmDecoder(const irn::pth::Checkpoint& ck, Threads& th, int frames) {
+    const int dict = ck.get(ck.root, "decoder");
+    if (dict < 0) throw Error(kErrLoad, "the fast-decoder file has no decoder");
+    dec_ = std::make_unique<irn::LfmDecoder>(ck, dict, th.pool, kBlockFrames, true);
+    ctx_ = dec_->receptive_field();
+    sample_rate = dec_->cfg.sample_rate;
+    hop = dec_->cfg.samples_per_frame();
+    latent_dim = dec_->cfg.latent_dim;
+    max_frames = frames;
+  }
+  void begin(const float* z, int frames) override {
+    if (frames < 1 || frames > max_frames) throw Error(kErrArg, "frame count out of range");
+    z_.assign(z, z + size_t(frames) * size_t(latent_dim));
+    frames_ = frames;
+    pos_ = 0;
+  }
+  int max_block() const override { return kBlockFrames * hop; }
+  int read(float* out) override {
+    if (pos_ >= frames_) return 0;
+    const int stop = std::min(frames_, pos_ + kBlockFrames);
+    const int left = std::max(0, pos_ - ctx_), right = std::min(frames_, stop + ctx_);
+    dec_->decode_pass(z_.data() + size_t(left) * size_t(latent_dim), right - left, pos_ - left, stop - left, out);
+    const int n = (stop - pos_) * hop;
+    // the network has no limiter: a few samples can pass full scale where the voice peaks
+    for (int i = 0; i < n; ++i) out[i] = out[i] > 1.f ? 1.f : out[i] < -1.f ? -1.f : out[i];
+    pos_ = stop;
+    return n;
+  }
+  double load_ms() const { return dec_->load_ms; }
+
+ private:
+  std::unique_ptr<irn::LfmDecoder> dec_;
+  std::vector<float> z_;
+  int ctx_ = 0, frames_ = 0, pos_ = 0;
 };
 
 }  // namespace irn::tts

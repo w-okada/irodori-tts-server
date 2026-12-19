@@ -60,7 +60,7 @@ export function DownloadRow(props: { item: Download; data: AppData; actions: Act
  */
 export function DownloadsCard({ data, actions }: { data: AppData; actions: Actions }) {
   const t = useT();
-  const { status, models, codec } = data;
+  const { status, models, codec, fastDecoder } = data;
   const needed = status.downloads.filter(
     (d) =>
       d.kind !== "runtime" &&
@@ -69,7 +69,7 @@ export function DownloadsCard({ data, actions }: { data: AppData; actions: Actio
         d.state === "failed" ||
         (d.default &&
           d.state !== "installed" &&
-          (d.kind === "codec" ? !codec.present : models.length === 0))),
+          (d.kind === "codec" ? !codec.present && !fastDecoder.present : models.length === 0))),
   );
   if (needed.length === 0) return null;
   const active = needed.some((d) => d.state === "downloading" || d.state === "installing");

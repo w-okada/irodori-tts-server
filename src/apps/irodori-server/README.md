@@ -29,7 +29,7 @@ target/release/irodori-server [--data-dir <データの置き場>] [--host 127.0
   起動時に `irodori-server: http://127.0.0.1:<ポート>` と表示する。`--port` を指定したときは、そのポートだけを使う。
 - `--web-dir` を付けると画面 (GUI の dist) も配信する。`http://127.0.0.1:18889/` を開く。
 - モデルと codec は同梱していない。codec が無いか、モデルが 1 つも無ければ、起動時に Hugging Face から取得して
-  (codec 0.4 GB、PDD 2 step 4.8 GB)、そろったらエンジンを開始する。`--no-download` で止められる。
+  (高速デコーダつきの codec 0.15 GB、PDD 2 step 4.8 GB。高品質版の codec 0.4 GB は、画面の詳細設定から追加で取得する)、そろったらエンジンを開始する。`--no-download` で止められる。
 - `--start` は、設定にモデルが選ばれていれば起動時にエンジンを読み込む。
 - GPU で動かすには、その OS 向けのライブラリ (Linux: `libirn_cuda.so`、Windows: `irn_dx.dll`、macOS: `libirn_metal.dylib`。
   作り方はエンジンの README の「GPU バックエンド」) を `irodori-server` と同じフォルダに置くか、`--backend-dir` で場所を渡す
