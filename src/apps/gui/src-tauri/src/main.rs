@@ -3,7 +3,7 @@
 //! 立ち上げて自分は終わる (Windows ではコンソールの窓を出さない)。そのサーバが、あらためてこのプログラムを開く。
 //! 画面 (src/apps/gui の dist) を表示するだけで、サーバは持たない。サーバの場所とトークンは環境変数で受け取り、
 //! 操作はすべて REST / WebSocket を通る (ブラウザから `irodori-server --web-dir` を開いたときと同じ画面・同じ経路)。
-//! Tauri の invoke で渡すのは「サーバの場所とトークン」と「ファイルを選ぶ窓」だけ。
+//! Tauri の invoke で渡すのは「サーバの場所とトークン」「ファイルを選ぶ窓」「外部リンクを既定のブラウザで開く」だけ。
 //!
 //! - `IRODORI_SERVER_URL` (例: http://127.0.0.1:18889)、`IRODORI_SERVER_TOKEN` (空: トークンなし)
 //! - `IRODORI_SERVER_PIPE=1`: 標準入力がサーバとつながったパイプ。サーバが終わると閉じるので、それを見てウィンドウも終わる。
@@ -35,6 +35,44 @@ async fn pick_file(app: tauri::AppHandle, extension: String) -> Option<String> {
     }
     let path = dialog.blocking_pick_file()?.into_path().ok()?;
     Some(path.to_string_lossy().into_owned())
+}
+
+/// `http(s)://` の URL を、OS の既定のブラウザで開く (ウィンドウの中では外部のページを開かない)。
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let ok = (url.starts_with("https://") || url.starts_with("http://"))
+        && !url
+            .chars()
+            .any(|c| c.is_control() || c.is_whitespace() || c == '"');
+    if !ok {
+        return Err("only http(s) URLs can be opened".into());
+    }
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        // シェルを通さない (URL の中の & などを解釈させない)
+        let mut c = std::process::Command::new("rundll32");
+        c.args(["url.dll,FileProtocolHandler", &url]);
+        c
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut c = std::process::Command::new("open");
+        c.arg(&url);
+        c
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut command = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(&url);
+        c
+    };
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// 単体で起動されたとき: 隣の `irodori-server` をウィンドウつきで立ち上げる (引数はそのまま渡す)。
@@ -124,7 +162,11 @@ fn main() {
             url: String::new(),
             token: None,
         }))
-        .invoke_handler(tauri::generate_handler![server_endpoint, pick_file])
+        .invoke_handler(tauri::generate_handler![
+            server_endpoint,
+            pick_file,
+            open_url
+        ])
         .setup(move |app| {
             // macOS の .app は Dock に出ない設定 (LSUIElement) で配る (サーバのプロセスが Dock に出ないように)。
             // ウィンドウのプロセスだけ、ふつうのアプリとして Dock に出す
