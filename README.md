@@ -6,7 +6,7 @@ A desktop application that runs the Japanese text-to-speech model [Irodori-TTS v
 
 - **Speech**: type text, get audio (24 kHz; a high-quality 48 kHz decoder can be selected). Playback starts while the rest is still being generated.
 - **Voices**: clone a voice from a few seconds of reference audio, or describe one in words ("a calm female voice"). The speaking style ("slowly, gently") can be described too.
-- **GPU**: Direct3D 12 on Windows (any vendor), Metal on macOS, NVIDIA CUDA on Linux. Without a GPU it still runs 15 to 30 times faster than real time on the CPU.
+- **GPU**: Direct3D 12 on Windows (any vendor), Metal on macOS, NVIDIA CUDA on Linux. Without a GPU it still runs more than 10 times faster than real time on the CPU.
 - **API**: REST and WebSocket, plus `POST /v1/audio/speech` in the shape of OpenAI's Speech API.
 - **No quantization**: the desktop builds compute in fp32.
 
@@ -80,18 +80,18 @@ Choose the backend in "Advanced settings".
 
 ## Speed
 
-Time to synthesize about 5.6 seconds of audio (PDD 2 step, a voice with reference audio, from receiving the text to the last sample).
+Time to synthesize about 5.6 seconds of audio (PDD 2 step, a voice with reference audio). "First audio" is from receiving the text until the first audio is ready; "total" is until the last sample.
 
-| Machine | Backend | Fast decoder (24 kHz, default) | High-quality decoder (48 kHz) |
-|---|---|---|---|
-| Linux, Core i9-14900KF | CPU (8 threads) | 180 ms (31x real time) | 763 ms |
-| Linux, GeForce RTX 4090 | CUDA | 21 ms (269x) | 39 ms |
-| Windows 11, Ryzen 9 7900X | CPU (8 threads) | 228 ms (25x) | 905 ms |
-| Windows 11, Radeon RX 7900 XTX | Direct3D 12 | 35 ms (161x) | 67 ms |
-| macOS, M1 (8 cores, 16 GB) | CPU | 354 ms (16x) | 1,204 ms |
-| macOS, M1 | Metal | 244 ms (23x) | 1,107 ms |
+| Machine | Backend | Fast: first audio | Fast: total | High quality: first audio | High quality: total |
+|---|---|---|---|---|---|
+| Linux, Core i9-14900KF | CPU | 178 ms | 188 ms | 264 ms | 786 ms |
+| Linux, GeForce RTX 4090 | CUDA | 16 ms | 27 ms | 16 ms | 40 ms |
+| Windows 11, Ryzen 9 7900X | CPU | 220 ms | 234 ms | 320 ms | 897 ms |
+| Windows 11, Radeon RX 7900 XTX | Direct3D 12 | 28 ms | 43 ms | 26 ms | 65 ms |
+| macOS, M1 | CPU | 362 ms | 392 ms | 396 ms | 1,239 ms |
+| macOS, M1 | Metal | 224 ms | 261 ms | 284 ms | 1,122 ms |
 
-- Medians measured with the released server, sending a different sentence each time to `POST /api/v1/speak`. The first use of a voice adds 0.1 to 1.3 seconds for processing its reference audio.
+- "Fast" is the default fast decoder (24 kHz); "high quality" is the high-quality decoder (48 kHz). Medians measured with the released server, receiving the audio as it is made (as the app plays it) and sending a different sentence each time. The CPU rows use 8 threads. The first use of a voice adds 0.1 to 1.3 seconds for processing its reference audio.
 - The default fast decoder is [Semantic-DACVAE-Japanese-32dim-Fast-Decoder](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder). Its output is 24 kHz and has nothing above 12 kHz. The high-quality decoder writes 48 kHz; download it from "Advanced settings" (about 0.4 GB) and switch there. Voices work with either.
 - The fast decoder runs on the CPU with every backend. The GPU does the text encoding and the sampling.
 - With the same seed, the GPU backends produce audio of the same length as the CPU.

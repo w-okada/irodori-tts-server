@@ -6,7 +6,7 @@
 
 - **読み上げ**: 文章を入力すると音声になります (24 kHz。高品質の 48 kHz も選べます)。できた分から順に再生します。
 - **声の指定**: 数秒の参照音声から声を作るか、「落ち着いた女性の声」のような説明文で指定します。話し方 (ゆっくり、優しく など) も説明文で指定できます。
-- **GPU 対応**: Windows は Direct3D 12 (メーカーを問わない)、macOS は Metal、Linux は NVIDIA CUDA。GPU が無くても CPU だけで実時間の 15〜30 倍の速さで動きます。
+- **GPU 対応**: Windows は Direct3D 12 (メーカーを問わない)、macOS は Metal、Linux は NVIDIA CUDA。GPU が無くても CPU だけで実時間の 10 倍以上の速さで動きます。
 - **API**: REST と WebSocket のほか、OpenAI の Speech API と同じ形の `POST /v1/audio/speech` を持ちます。
 - **量子化なし**: デスクトップ版は fp32 のまま計算します。
 
@@ -80,18 +80,18 @@ curl http://127.0.0.1:18889/v1/audio/speech \
 
 ## 速度
 
-約 5.6 秒の音声を合成するのにかかった時間です (PDD 2 step、参照音声を登録した声、文章の受け取りから最後の波形まで)。
+約 5.6 秒の音声を合成するのにかかった時間です (PDD 2 step、参照音声を登録した声)。「最初の音」は文章を受け取ってから最初の音声ができるまで、「全体」は最後の波形までです。
 
-| 機械 | バックエンド | 高速デコーダ (24 kHz、既定) | 高品質デコーダ (48 kHz) |
-|---|---|---|---|
-| Linux、Core i9-14900KF | CPU (8 スレッド) | 180 ms (31 倍速) | 763 ms |
-| Linux、GeForce RTX 4090 | CUDA | 21 ms (269 倍速) | 39 ms |
-| Windows 11、Ryzen 9 7900X | CPU (8 スレッド) | 228 ms (25 倍速) | 905 ms |
-| Windows 11、Radeon RX 7900 XTX | Direct3D 12 | 35 ms (161 倍速) | 67 ms |
-| macOS、M1 (8 コア、16 GB) | CPU | 354 ms (16 倍速) | 1,204 ms |
-| macOS、M1 | Metal | 244 ms (23 倍速) | 1,107 ms |
+| 機械 | バックエンド | 高速: 最初の音 | 高速: 全体 | 高品質: 最初の音 | 高品質: 全体 |
+|---|---|---|---|---|---|
+| Linux、Core i9-14900KF | CPU | 178 ms | 188 ms | 264 ms | 786 ms |
+| Linux、GeForce RTX 4090 | CUDA | 16 ms | 27 ms | 16 ms | 40 ms |
+| Windows 11、Ryzen 9 7900X | CPU | 220 ms | 234 ms | 320 ms | 897 ms |
+| Windows 11、Radeon RX 7900 XTX | Direct3D 12 | 28 ms | 43 ms | 26 ms | 65 ms |
+| macOS、M1 | CPU | 362 ms | 392 ms | 396 ms | 1,239 ms |
+| macOS、M1 | Metal | 224 ms | 261 ms | 284 ms | 1,122 ms |
 
-- 配布物のサーバに、毎回違う文を `POST /api/v1/speak` で送って測った中央値です。声を最初に使うときは、参照音声の処理に 0.1〜1.3 秒が加わります。
+- 「高速」は既定の高速デコーダ (24 kHz)、「高品質」は高品質デコーダ (48 kHz) です。配布物のサーバで、できた分から順に受け取る呼び出し方 (画面の再生と同じ) を使い、毎回違う文を送って測った中央値です。CPU は 8 スレッドです。声を最初に使うときは、参照音声の処理に 0.1〜1.3 秒が加わります。
 - 既定の高速デコーダは [Semantic-DACVAE-Japanese-32dim-Fast-Decoder](https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim-Fast-Decoder) です。出力は 24 kHz で、12 kHz より上の音は出ません。48 kHz で出力する高品質デコーダは、「詳細設定」から追加でダウンロードして切り替えます (約 0.4 GB)。ボイスはどちらでもそのまま使えます。
 - 高速デコーダの復号は、どのバックエンドでも CPU で行います。GPU が受け持つのは、文章のエンコードとサンプリングです。
 - GPU 版の出力は、同じシードの CPU 版と長さが一致します。
